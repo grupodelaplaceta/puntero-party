@@ -54,6 +54,6 @@ export function makeValley(scene: T.Scene, low: boolean) {
     seed.forEach((q, i) => { q.z += v; if (q.z > LEN) { q.z -= LEN; q.x = (i % 2 ? 1 : -1) * (8 + Math.random() ** 1.5 * 46); } o.position.set(q.x, (Math.abs(q.x) - 9) * 0.07 - 0.3, -q.z); o.rotation.set(0, q.r, 0); o.scale.setScalar(q.s); o.updateMatrix(); trees.setMatrixAt(i, o.matrix); }); trees.instanceMatrix.needsUpdate = true;
     for (let i = 0; i < 6; i++) { o.position.set(6.2, -0.3, -((i * 22 + run) % LEN)); o.rotation.set(0, 0, 0); o.scale.setScalar(1); o.updateMatrix(); poles.setMatrixAt(i, o.matrix); } poles.instanceMatrix.needsUpdate = true;
     for (let i = 0; i < flakes; i++) { fp[i * 3 + 1] -= dt * 2.4; fp[i * 3 + 2] -= v * 0.8; fp[i * 3] += Math.sin(t + i) * dt; if (fp[i * 3 + 1] < -0.5 || fp[i * 3 + 2] < -46) { fp[i * 3] = (Math.random() - 0.5) * 34; fp[i * 3 + 1] = 2 + Math.random() * 13; fp[i * 3 + 2] = -Math.random() * 20; } } fg.attributes.position.needsUpdate = true;
-    if (Math.random() < dt * 7) sparks.add(1, -2 + Math.random() * 4, 9.5, -4, { c: ['#ffffff', '#e4eef5'], v: 0.5, up: 0.6, s: 0.8, life: 2, g: 0, grow: 1, dz: -14 });
+    if (Math.random() < dt * 7) sparks.add(1, -2 + Math.random() * 4, 10.5, -14, { c: ['#ffffff', '#e4eef5'], v: 0.5, up: 0.6, s: 0.8, life: 2, g: 0, grow: 1, dz: -14 });
   } };
 }

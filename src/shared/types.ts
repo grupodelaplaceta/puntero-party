@@ -42,6 +42,10 @@ export interface PlayerInfo {
   bot: boolean;
   connected: boolean;
   sensor: SensorState;
+  /** Juega con un ordenador de pantalla y el móvil de mando. */
+  screen: boolean;
+  /** Mando enlazado ahora mismo (solo si screen). */
+  pad: boolean;
 }
 
 export interface Settings {

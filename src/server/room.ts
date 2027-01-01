@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import type { Server, Socket } from 'socket.io';
 import {
   COLORS, MAX_PLAYERS, type GameResult, type ModeId, type Phase, type PlayerInfo, type PointerInput,
@@ -16,6 +17,9 @@ interface Player extends PlayerInfo {
   input: PointerInput;
   token: string;
   socket: Socket | null;
+  /** Móvil que hace de mando de un jugador que juega en ordenador. */
+  padSocket: Socket | null;
+  padKey: string;
   loaded: boolean;
   goneAt: number;
 }
@@ -50,13 +54,13 @@ export class Room {
 
   /* ---------- jugadores ---------- */
 
-  add(socket: Socket, token: string, name: string, color: unknown): Player | null {
+  add(socket: Socket, token: string, name: string, color: unknown, screen = false): Player | null {
     const back = this.players.find((p) => !p.bot && p.token === token);
     if (back) {
       if (back.socket && back.socket !== socket) { back.socket.emit('kicked', 'otra-pestana'); back.socket.disconnect(); }
       back.socket = socket; back.connected = true;
-      // El giroscopio hay que volver a activarlo tras recargar: el cliente avisará.
-      back.sensor = 'none';
+      // El giroscopio hay que volver a activarlo tras recargar: el cliente avisará. Un mando aparte sigue como estaba.
+      if (!back.padSocket) back.sensor = 'none';
       this.game?.presence(back.id, true);
     } else {
       if (this.players.length >= MAX_PLAYERS) {
@@ -67,6 +71,7 @@ export class Room {
       this.players.push(this.make(name, this.freeColor(color), false, token, socket));
     }
     const me = back ?? this.players[this.players.length - 1];
+    me.screen = screen;
     if (!this.players.some((p) => p.id === this.hostId)) this.hostId = me.id;
     socket.join(this.code);
     this.broadcast();
@@ -76,7 +81,7 @@ export class Room {
   private make(name: string, color: string, bot: boolean, token: string, socket: Socket | null): Player {
     const t0 = this.players.filter((p) => p.team === 0).length;
     return {
-      id: `p${this.nextId++}`, name, color, bot, token, socket, team: t0 * 2 <= this.players.length ? 0 : 1,
+      id: `p${this.nextId++}`, name, color, bot, token, socket, padSocket: null, padKey: randomBytes(9).toString('base64url'), screen: false, pad: false, team: t0 * 2 <= this.players.length ? 0 : 1,
       connected: true, sensor: bot ? 'sim' : 'none', loaded: bot, goneAt: 0, input: { x: 0, y: 0, roll: 0, extra: [] },
     };
   }
@@ -89,6 +94,7 @@ export class Room {
 
   private remove(id: string) {
     this.game?.presence(id, false);
+    const o = this.players.find((p) => p.id === id); o?.padSocket?.emit('unpaired'); o?.padSocket?.disconnect();
     this.players = this.players.filter((p) => p.id !== id);
     if (this.hostId === id) this.passHost();
   }
@@ -118,8 +124,9 @@ export class Room {
     socket.on('in', (d: unknown) => {
       if (!Array.isArray(d)) return;
       const i: PointerInput = p.input;
-      i.x = clamp(num(d[0]), -1, 1); i.y = clamp(num(d[1]), -1, 1); i.roll = clamp(num(d[2]), -1.6, 1.6);
       i.extra = d.slice(3, 9).map((v) => clamp(num(v), -1e4, 1e4));
+      if (p.screen) return; // su puntero llega por el mando
+      i.x = clamp(num(d[0]), -1, 1); i.y = clamp(num(d[1]), -1, 1); i.roll = clamp(num(d[2]), -1.6, 1.6);
     });
     socket.on('act', (type: unknown, data: unknown) => {
       const now = Date.now();
@@ -129,9 +136,13 @@ export class Room {
       this.game?.action(p.id, type, data);
     });
     socket.on('sensor', (s: SensorState) => {
-      if (!['none', 'gyro', 'sim'].includes(s) || p.sensor === s) return;
+      if (p.screen || !['none', 'gyro', 'sim'].includes(s) || p.sensor === s) return;
       p.sensor = s; this.broadcast();
     });
+    // Ordenador → mando: qué botones pintar, vibraciones y «centrar».
+    socket.on('padui', (d: unknown) => { if (p.padSocket && JSON.stringify(d ?? null).length < 1500) p.padSocket.emit('padui', d); });
+    socket.on('buzz', (d: unknown) => { if (typeof d === 'number' || (Array.isArray(d) && d.length < 12)) p.padSocket?.volatile.emit('buzz', d); });
+    socket.on('center', () => p.padSocket?.emit('center'));
     socket.on('loaded', () => { p.loaded = true; });
     socket.on('profile', (d: any) => {
       if (this.phase !== 'lobby' || !d) return;
@@ -160,6 +171,24 @@ export class Room {
     socket.on('lobby', host(() => this.toLobby()));
     socket.on('leave', () => { this.remove(p.id); p.socket = null; socket.leave(this.code); this.broadcast(); });
     socket.on('disconnect', () => this.disconnect(p, socket));
+  }
+
+  /** Enlaza un móvil como mando del jugador que tiene esa clave. */
+  pair(socket: Socket, key: string) {
+    const p = this.humans.find((o) => o.screen && o.padKey === key);
+    if (!p) return null;
+    if (p.padSocket && p.padSocket !== socket) { p.padSocket.emit('unpaired'); p.padSocket.disconnect(); }
+    p.padSocket = socket; p.pad = true; p.sensor = 'none';
+    socket.on('in', (d: unknown) => {
+      if (!Array.isArray(d) || p.padSocket !== socket) return;
+      const i = p.input; i.x = clamp(num(d[0]), -1, 1); i.y = clamp(num(d[1]), -1, 1); i.roll = clamp(num(d[2]), -1.6, 1.6);
+      p.socket?.volatile.emit('pin', [i.x, i.y, i.roll]);
+    });
+    socket.on('press', (d: unknown) => { if (Array.isArray(d) && ['r1', 'l1', 'l2', 'shake'].includes(d[0])) p.socket?.emit('press', [d[0], d[1] ? 1 : 0]); });
+    socket.on('sensor', (s: unknown) => { if ((s === 'gyro' || s === 'none' || s === 'sim') && p.padSocket === socket) { p.sensor = s; this.broadcast(); } });
+    socket.on('disconnect', () => { if (p.padSocket !== socket) return; p.padSocket = null; p.pad = false; p.sensor = 'none'; p.input.x = p.input.y = p.input.roll = 0; this.broadcast(); });
+    this.broadcast();
+    return p;
   }
 
   private applySettings(d: any) {
@@ -332,7 +361,7 @@ export class Room {
     return {
       code: this.code, hostId: this.hostId, phase: this.phase, settings: this.settings, round: this.round, result: this.result,
       standings: this.standings, phaseLeft: this.phaseEnd ? Math.max(0, this.phaseEnd - Date.now()) : 0,
-      players: this.players.map(({ id, name, color, team, bot, connected, sensor }) => ({ id, name, color, team, bot, connected, sensor })),
+      players: this.players.map(({ id, name, color, team, bot, connected, sensor, screen, pad }) => ({ id, name, color, team, bot, connected, sensor, screen, pad })),
     };
   }
   broadcast() { this.io.to(this.code).emit('room', this.state()); }

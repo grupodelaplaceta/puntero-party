@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { COLORS } from '../../shared/types.ts';
 import { enter } from '../net.ts';
 import { prefs, setPrefs } from '../prefs.ts';
+import { SCREEN } from '../role.ts';
 import { Btn } from '../ui.tsx';
 
 export const Swatches = (p: { value: string; taken?: string[]; onPick(c: string): void }) => (
@@ -31,7 +32,7 @@ export function Home() {
     <div className="scroll"><div className="home">
       <div>
         <h1 className="logo" aria-label="Puntero Party"><span aria-hidden>PUNTER<i className="ring" /></span><span aria-hidden>PARTY</span></h1>
-        <p className="lead">Mueve el móvil, mueve el puntero. Juegos de fiesta para hasta 8, cada uno en su pantalla.</p>
+        <p className="lead">{SCREEN ? 'Este ordenador será tu pantalla y tu móvil, el mando. Los demás pueden jugar en su móvil o en otro ordenador.' : 'Mueve el móvil, mueve el puntero. Juegos de fiesta para hasta 8, cada uno en su pantalla.'}</p>
       </div>
       <div className="go">
         <label className="field"><span>Tu nombre</span><input value={name} maxLength={14} onChange={(e) => setName(e.target.value)} placeholder="Cómo te llaman" autoComplete="nickname" enterKeyHint="done" /></label>

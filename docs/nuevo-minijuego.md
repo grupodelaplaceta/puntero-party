@@ -38,7 +38,13 @@ En el servidor, `player.input` trae siempre lo último: `x`, `y` (de −1 a 1, a
 - `ctx.hud`: encima de la pantalla. Poco texto: mide unos 390 px de ancho.
 - `ctx.deck`: el mando. Botones con `padButton(ctx.deck, 'r1 big', …)` e información. En horizontal flota sobre el juego.
 
+Define `--deck` con el color de fondo del mando en tu CSS: el móvil que hace de mando de un ordenador lo usa. Los botones creados con `padButton` llegan solos a ese móvil.
+
 `:root[data-port='1']` en CSS indica móvil en vertical.
+
+## Sonido
+
+`ambience` elige el ambiente (`mar`, `cocina`, `plaza`, `tren`) y `music` es una canción del secuenciador. `ctx.sfx(nombre, { pan, vol, rate })` sitúa cada efecto. Los efectos están en `src/client/audio.ts`.
 
 ## Comprobar
 

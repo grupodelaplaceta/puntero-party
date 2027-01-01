@@ -1,3 +1,4 @@
+.ck { --deck: #12324a; }
 .ck { color: #fff; }
 .ck .pad.big { --pad: #ffe45c; --pad-ink: #12324a; } .ck .pad.big.off { --pad: #34566c; --pad-ink: #fff; }
 .ck .pad.big .pad-label { font-size: 17px; }

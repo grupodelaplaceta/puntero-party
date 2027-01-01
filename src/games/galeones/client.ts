@@ -2,6 +2,7 @@ import * as T from 'three';
 import { clamp, dist, lerp, lerpAngle, wrapAngle } from '../../shared/util.ts';
 import { TEAM_COLORS } from '../../shared/types.ts';
 import { h, mmss, padButton, SnapBuffer, type ClientCtx, type ClientGame } from '../../client/kit.ts';
+import { AutoQuality } from '../../client/lowpoly.ts';
 import { barrelGeometry, chestGeometry, crateGeometry, flagGeometry, islandGeometry, sailGeometry, shipGeometry } from './models.ts';
 import { makeSea, makeSky, SKY, SUN, wave } from './sea.ts';
 import { F, flight, HP, MAPS, POWERS, R, RANGE, RELOAD, type ShipRow, type Snap } from './world.ts';
@@ -116,7 +117,7 @@ export default function create(): ClientGame {
 
     init(ctx) {
       c = ctx; ren = new T.WebGLRenderer({ antialias: !c.lowQuality, powerPreference: 'high-performance' });
-      ratio = Math.min(devicePixelRatio, c.lowQuality ? 1.25 : innerHeight > innerWidth ? 2.5 : 1.75); c.view.append(ren.domElement);
+      ratio = new AutoQuality(c.lowQuality).ratio; c.view.append(ren.domElement);
       scene = new T.Scene(); scene.fog = new T.Fog(SKY.fog, 70, 165); cam = new T.PerspectiveCamera(56, 2, 0.5, 400);
       scene.add(new T.HemisphereLight('#ffe3d0', '#3c5c8c', 2.1)); const sun = new T.DirectionalLight('#ffd2a0', 2.6); sun.position.copy(SUN).setY(0.55); scene.add(sun);
       sky = makeSky(); keep(sky.mesh.geometry); keep(sky.mesh.material as T.Material); scene.add(sky.mesh);

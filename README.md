@@ -28,14 +28,23 @@ En ordenador, `http://localhost:3000/?sim=1` (con `npm start`) simula el mando c
 | Mando | Permiso de iOS, fusión de sensores si existe, calibración, filtro, sensibilidad, inversión de ejes, sacudida |
 | Batalla de Galeones | 3D. Todos contra todos, equipos, supervivencia |
 | Cocina en Caos | 2D cooperativo |
+| Vóley en la Placeta | 3D por equipos, de 1 contra 1 a 4 contra 4 |
+| Tren de Hojalata | Disparos en 3D. Todos contra todos, equipos, cooperativo |
+| Ordenador | Hace de pantalla y el móvil de su dueño, de mando. Los demás siguen en su móvil, en la misma sala |
+| Menús | Se manejan con el puntero, con el dedo o con el ratón |
+| Sonido | Sintetizado: efectos con posición y eco, ambiente por escenario y música propia de cada juego |
 | Modos | Rápida, campeonato, los cuatro tipos de reglas y personalizada |
 
 Pendiente: El Templo Perdido, Turbo Circuit, El Gran Desafío y Operación Museo.
 
+## Jugar desde un ordenador
+
+Abre la misma dirección en el ordenador, crea una sala o entra en una y escanea con el móvil el QR de **mando** que aparece. Ese código es personal. El de invitar a los demás está en la sala.
+
 ## Pruebas
 
 - `npm test`: matemática del puntero, salas y partidas con conexiones reales.
-- `npm run test:e2e`: tres móviles emulados juegan un campeonato. Requiere `npx playwright install chromium`.
+- `npm run test:e2e`: tres móviles emulados juegan un campeonato, y un ordenador juega con un móvil de mando. Requiere `npx playwright install chromium`.
 - `npm run typecheck`
 
 La emulación no sustituye a un teléfono. Lista para la primera prueba real: [docs/prueba-en-moviles.md](docs/prueba-en-moviles.md).

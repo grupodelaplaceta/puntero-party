@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { scale } from './stage.ts';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 /** Todo el arte es procedural: geometría facetada con color por vértice, una sola llamada de dibujo por objeto. */
@@ -50,6 +51,6 @@ export function freeScene(s: T.Scene, ren: T.WebGLRenderer) {
 /** Baja la resolución si el móvil no llega a 38 imágenes por segundo. */
 export class AutoQuality {
   ratio: number; private slow = 0.016; private t = 0;
-  constructor(low: boolean) { this.ratio = Math.min(devicePixelRatio, low ? 1.25 : innerHeight > innerWidth ? 2.5 : 1.75); }
+  constructor(low: boolean) { this.ratio = Math.min(devicePixelRatio * scale(), low ? 1.25 : innerHeight > innerWidth ? 2.5 : 1.75 * Math.min(1.4, scale())); }
   check(dt: number) { this.t += dt; this.slow += (dt - this.slow) * 0.03; if (this.t > 3 && this.slow > 1 / 38 && this.ratio > 0.7) { this.ratio = Math.max(0.7, this.ratio * 0.85); this.slow = 0.016; return true; } return false; }
 }

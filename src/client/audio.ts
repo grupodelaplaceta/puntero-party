@@ -182,5 +182,8 @@ export const MENU: Song = {
   bpm: 112, root: 130.8, wave: 'triangle', bass: [1, 0, 0, 1, 0, 0, 1, 0, 10, 0, 0, 10, 0, 0, 10, 0, 6, 0, 0, 6, 0, 0, 6, 0, 8, 0, 0, 8, 0, 0, 12, 0], chords: [[5, 8, 13], [5, 10, 13], [6, 10, 13], [3, 8, 12]],
   lead: [0, 0, 17, 0, 20, 0, 17, 0, 0, 0, 0, 0, 13, 0, 15, 0, 0, 0, 18, 0, 17, 0, 13, 0, 0, 0, 0, 0, 0, 0, 0, 0], kick: [1, 0, 0, 0, 0, 0, 1, 0], snare: [0, 0, 0, 0, 1, 0, 0, 0], hat: [0, 0, 1, 0],
 };
-export const buzz = (p: number | number[]) => { if (prefs.buzz) navigator.vibrate?.(p); };
+/** En ordenador, la vibración viaja al móvil que hace de mando. */
+let far: ((p: number | number[]) => void) | null = null;
+export const sendBuzz = (f: typeof far) => { far = f; };
+export const buzz = (p: number | number[]) => { if (far) far(p); else if (prefs.buzz) navigator.vibrate?.(p); };
 document.addEventListener('visibilitychange', () => { if (!ac) return; document.hidden ? ac.suspend() : ac.resume().catch(() => {}); });

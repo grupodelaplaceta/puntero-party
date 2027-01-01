@@ -4,10 +4,12 @@
  *  - Horizontal: el juego ocupa toda la pantalla y los botones flotan encima.
  */
 export const isPortrait = () => innerHeight > innerWidth * 0.95;
+/** En pantallas grandes todo crece a la vez: la interfaz se dibuja como en un móvil horizontal y se amplía. */
+export const scale = () => (isPortrait() ? 1 : Math.max(1, Math.min(innerHeight / 540, innerWidth / 960)));
 
 /** Tamaño de la pantalla de juego (no del móvil). */
 export function viewSize() {
-  const w = innerWidth, h = innerHeight;
+  const z = scale(), w = Math.round(innerWidth / z), h = Math.round(innerHeight / z);
   if (!isPortrait()) return { w, h };
   // En tabletas casi cuadradas, dejar siempre sitio al mando.
   const vw = Math.min(w, Math.round(((h * 0.58) * 16) / 9));
@@ -15,7 +17,7 @@ export function viewSize() {
 }
 function apply() {
   const r = document.documentElement, { w, h } = viewSize();
-  r.style.setProperty('--sw', `${innerWidth}px`); r.style.setProperty('--sh', `${innerHeight}px`);
+  r.style.setProperty('--sw', `${innerWidth / scale()}px`); r.style.setProperty('--sh', `${innerHeight / scale()}px`); r.style.setProperty('--z', String(scale()));
   r.style.setProperty('--vw', `${w}px`); r.style.setProperty('--vh', `${h}px`);
   r.dataset.port = isPortrait() ? '1' : '0';
 }

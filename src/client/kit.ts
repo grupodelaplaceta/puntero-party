@@ -61,20 +61,24 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text 
   return e;
 }
 
+/** Botones del juego en marcha, por sitio. Un mando remoto los pinta en el móvil y los pulsa desde allí. */
+export const PADS = new Map<string, { el: HTMLElement; label: string; cool: number; press(down: boolean): void }>();
+
 /** Botón de mando grande. Responde al tocar, no al soltar. */
 export function padButton(parent: HTMLElement, cls: string, label: string, down: () => void, up?: () => void) {
   const b = h('button', `pad ${cls}`, '', parent);
   const t = h('span', 'pad-label', label, b), ring = h('i', 'pad-ring', '', b);
   b.type = 'button';
-  b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.classList.add('on'); down(); });
-  const off = () => { if (b.classList.contains('on')) { b.classList.remove('on'); up?.(); } };
+  const on = () => { b.classList.add('on'); down(); }, off = () => { if (b.classList.contains('on')) { b.classList.remove('on'); up?.(); } };
+  const me = { el: b as HTMLElement, label, cool: 0, press: (d: boolean) => (d ? on() : off()) }; PADS.set(cls.split(' ')[0], me);
+  b.addEventListener('pointerdown', (e) => { e.preventDefault(); on(); });
   for (const n of ['pointerup', 'pointercancel', 'pointerleave'] as const) b.addEventListener(n, off);
   b.addEventListener('contextmenu', (e) => e.preventDefault());
   return {
     el: b,
-    label(s: string) { if (t.textContent !== s) t.textContent = s; },
+    label(s: string) { me.label = s; if (t.textContent !== s) t.textContent = s; },
     /** 0..1: recarga pendiente */
-    cool(v: number) { ring.style.setProperty('--c', v.toFixed(2)); b.classList.toggle('wait', v > 0.02); },
+    cool(v: number) { me.cool = v; ring.style.setProperty('--c', v.toFixed(2)); b.classList.toggle('wait', v > 0.02); },
   };
 }
 

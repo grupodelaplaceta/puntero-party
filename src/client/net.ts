@@ -1,11 +1,12 @@
 import { io } from 'socket.io-client';
 import type { RoomState } from '../shared/types.ts';
 import { prefs, setPrefs } from './prefs.ts';
+import { PAD, SCREEN } from './role.ts';
 
 export const socket = io({ autoConnect: true, transports: ['websocket', 'polling'], reconnectionDelay: 400, reconnectionDelayMax: 2500 });
 
-interface Net { online: boolean; room: RoomState | null; me: string; notice: string; phaseEndsAt: number }
-export const net: Net = { online: false, room: null, me: '', notice: '', phaseEndsAt: 0 };
+interface Net { online: boolean; room: RoomState | null; me: string; notice: string; phaseEndsAt: number; padKey: string }
+export const net: Net = { online: false, room: null, me: '', notice: '', phaseEndsAt: 0, padKey: '' };
 const subs = new Set<() => void>();
 let version = 0;
 export const subscribe = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
@@ -19,10 +20,10 @@ function take(s: RoomState) { net.room = s; net.phaseEndsAt = s.phaseLeft ? perf
 
 export function enter(d: { create?: boolean; code?: string; resume?: boolean }): Promise<string | null> {
   return new Promise((ok) => {
-    socket.timeout(7000).emit('enter', { ...d, token: prefs.token, name: prefs.name, color: prefs.color }, (err: unknown, r: any) => {
+    socket.timeout(7000).emit('enter', { ...d, token: prefs.token, name: prefs.name, color: prefs.color, screen: SCREEN }, (err: unknown, r: any) => {
       if (err) return ok('El servidor no responde. Revisa la conexión.');
       if (r.error) { if (r.gone) setPrefs({ room: '' }); return ok(r.error); }
-      net.me = r.id; take(r.state);
+      net.me = r.id; net.padKey = r.padKey; take(r.state);
       setPrefs({ room: r.state.code });
       ok(null);
     });
@@ -34,7 +35,7 @@ export function leave() { socket.emit('leave'); reset(); socket.disconnect(); so
 socket.on('connect', async () => {
   net.online = true; ping();
   // Corte de red o recarga: volver a la misma plaza.
-  if (prefs.room) { const e = await enter({ code: prefs.room, resume: true }); if (e && net.room) { reset(); toast(e); } }
+  if (prefs.room && !PAD) { const e = await enter({ code: prefs.room, resume: true }); if (e && net.room) { reset(); toast(e); } }
 });
 socket.on('disconnect', () => { net.online = false; ping(); });
 // El primer estado puede llegar antes de saber quién soy: se ignora.

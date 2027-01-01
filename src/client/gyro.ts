@@ -11,7 +11,7 @@ const SIM = new URLSearchParams(location.search).has('sim');
 class Gyro {
   state: SensorState = 'none';
   /** 'fusion' = RelativeOrientationSensor (giroscopio+acelerómetro, sin brújula); 'evento' = deviceorientation. */
-  source: 'fusion' | 'evento' | 'sim' | '' = '';
+  source: 'fusion' | 'evento' | 'sim' | 'remoto' | '' = '';
   readonly out: PointerInput = { x: 0, y: 0, roll: 0, extra: [] };
   calibrated = false;
   private cur: M3 | null = null;
@@ -32,6 +32,7 @@ class Gyro {
   /** Debe llamarse desde un toque: iOS solo muestra el permiso así. */
   async enable(): Promise<GyroError | null> {
     if (SIM) { this.startSim(); return null; }
+    if (this.source === 'remoto') return null;
     if (this.state === 'gyro') return null;
     if (!window.isSecureContext) return 'inseguro';
     const DOE = window.DeviceOrientationEvent as any, DME = window.DeviceMotionEvent as any;
@@ -55,8 +56,17 @@ class Gyro {
     return null;
   }
 
+  /** Ordenador: el puntero llega del móvil enlazado. Se acerca al último dato en cada fotograma para que no vaya a saltos. */
+  private goal = [0, 0, 0];
+  private chasing = false;
+  askCentre: () => void = () => {};
+  remote(on: boolean) { this.state = on ? 'gyro' : 'none'; this.calibrated = on; this.source = 'remoto'; if (on && !this.chasing) { this.chasing = true; let l = performance.now(); const f = (t: number) => { const k = 1 - Math.exp(-(t - l) / 22); l = t; this.out.x += (this.goal[0] - this.out.x) * k; this.out.y += (this.goal[1] - this.out.y) * k; this.out.roll += (this.goal[2] - this.out.roll) * k; requestAnimationFrame(f); }; requestAnimationFrame(f); } }
+  take(d: number[]) { this.goal = d; }
+  shake() { this.shakes.forEach((f) => f(20)); }
+
   /** La postura actual pasa a ser el centro. */
   calibrate() {
+    if (this.source === 'remoto') { this.askCentre(); return; }
     this.calibrated = this.locked = true;
     if (this.source === 'sim') return;
     this.ref = this.cur && [...this.cur]; this.refAngle = this.angle();

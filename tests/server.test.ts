@@ -75,7 +75,7 @@ test('partida personalizada respeta reglas y duración', async () => {
   assert.deepEqual([a.state.round!.ruleset, a.state.round!.duration], ['survival', 90]);
 });
 
-const fake = (n: number, bot = false) => Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `N${i}`, color: '', team: (i % 2) as 0 | 1, bot, connected: true, sensor: 'gyro' as const, input: { x: 0, y: 0, roll: 0, extra: [] as number[] } }));
+const fake = (n: number, bot = false) => Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `N${i}`, color: '', team: (i % 2) as 0 | 1, bot, connected: true, sensor: 'gyro' as const, screen: false, pad: false, input: { x: 0, y: 0, roll: 0, extra: [] as number[] } }));
 
 test('galeones: los aliados no se hieren y la supervivencia acaba con uno a flote', () => {
   const ps = fake(2), ev: any[] = []; ps[1].team = 0; const g = galeones() as any; g.init({ players: ps, ruleset: 'teams', duration: 60, difficulty: 2, emit: (t: string, d: any) => ev.push([t, d]) }); g.prepare();

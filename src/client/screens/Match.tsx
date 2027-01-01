@@ -4,6 +4,7 @@ import { buzz, hurryMusic, playAmbience, playMusic, sfx } from '../audio.ts';
 import { gyro } from '../gyro.ts';
 import { gameMeta, loadClient, type ClientGame } from '../kit.ts';
 import { net, socket } from '../net.ts';
+import { SCREEN } from '../role.ts';
 import { prefs } from '../prefs.ts';
 import { keepAwake, viewSize } from '../stage.ts';
 import { Petals } from '../Bloom.tsx';
@@ -111,7 +112,7 @@ function Final({ room }: { room: RoomState }) {
 }
 
 export function Match({ room, onSettings }: { room: RoomState; onSettings(): void }) {
-  const live = ['intro', 'countdown', 'playing', 'outro'].includes(room.phase), [lost, setLost] = useState(gyro.state === 'none');
+  const live = ['intro', 'countdown', 'playing', 'outro'].includes(room.phase), [lost, setLost] = useState(gyro.state === 'none' && !SCREEN);
   const wake = async () => { if (!(await gyro.enable())) { gyro.calibrate(); socket.emit('sensor', gyro.state); setLost(false); } else { net.notice = 'No llega señal del giroscopio'; } };
   return (<>
     {live && <GameHost room={room} key={`${room.round!.gameId}${room.round!.index}`} />}

@@ -1,5 +1,6 @@
 import { clamp, lerp } from '../../shared/util.ts';
 import { h, mmss, padButton, SnapBuffer, type ClientCtx, type ClientGame } from '../../client/kit.ts';
+import { scale } from '../../client/stage.ts';
 import { background, board, crate, dish, food, glove, INK, pan, RR } from './draw.ts';
 import { asKitchen, BURN, COOK, CUTS, DOUSE, H, HEARTS, intent, isPlate, plateItems, RECIPES, STATIONS, toWorld, under, W, type Snap } from './kitchen.ts';
 import './style.css';
@@ -49,7 +50,7 @@ export default function create(): ClientGame {
       const { w, h: q } = c.size(); this.resize(w, q);
     },
     resize(w, q) {
-      dpr = Math.min(devicePixelRatio, c.lowQuality ? 1.5 : 2.5); cv.width = Math.round(w * dpr); cv.height = Math.round(q * dpr);
+      dpr = Math.min(devicePixelRatio * scale(), c.lowQuality ? 1.5 : 2.5); cv.width = Math.round(w * dpr); cv.height = Math.round(q * dpr);
       // En horizontal se deja sitio a los pedidos (izquierda) y al botón (derecha).
       const over = innerWidth > innerHeight, l = over ? 166 : 0, rt = over ? 136 : 0, tp = over ? 46 : 0, bt = over ? 54 : 0;
       k = Math.min((w - l - rt) / W, (q - tp - bt) / H) * dpr; ox = l * dpr + ((w - l - rt) * dpr - W * k) / 2; oy = tp * dpr + ((q - tp - bt) * dpr - H * k) / 2;

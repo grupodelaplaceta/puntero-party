@@ -2,10 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { buzz, sfx } from '../audio.ts';
 import { gyro, type GyroError } from '../gyro.ts';
 import { net, socket } from '../net.ts';
-import { goFullscreen, viewSize } from '../stage.ts';
+import { goFullscreen, scale, viewSize } from '../stage.ts';
+import { SCREEN } from '../role.ts';
 import { Btn } from '../ui.tsx';
 
-const WHY: Record<GyroError, [string, string]> = {
+export const WHY: Record<GyroError, [string, string]> = {
   inseguro: ['Falta una conexión segura', 'El navegador solo da acceso al giroscopio en páginas HTTPS. Abre la dirección que empieza por https://.'],
   denegado: ['Permiso denegado', 'Sin movimiento no hay puntero. En iPhone: cierra esta pestaña, vuelve a abrirla y pulsa Permitir. En Android: candado de la barra de direcciones, Permisos, Sensores de movimiento.'],
   'sin-sensor': ['No llega señal del giroscopio', 'Este dispositivo no tiene giroscopio o el navegador lo bloquea. Prueba con Chrome o Safari, fuera del modo ahorro.'],
@@ -14,7 +15,7 @@ const GOALS = 6;
 
 /** Permiso → postura → calentamiento con los punteros de toda la sala. */
 export function Calibrate({ onDone }: { onDone(): void }) {
-  const [step, setStep] = useState<'permiso' | 'postura' | 'dianas'>(gyro.state === 'none' ? 'permiso' : 'postura');
+  const [step, setStep] = useState<'permiso' | 'postura' | 'dianas'>(gyro.state === 'none' ? 'permiso' : SCREEN ? 'dianas' : 'postura');
   const [err, setErr] = useState<GyroError | null>(null), [hits, setHits] = useState(0), cv = useRef<HTMLCanvasElement>(null);
 
   const allow = async () => { goFullscreen(); const e = await gyro.enable(); setErr(e); if (!e) setStep('postura'); };
@@ -29,7 +30,7 @@ export function Calibrate({ onDone }: { onDone(): void }) {
     const spots = [[0.62, 0.35], [-0.7, 0.1], [0.1, -0.55], [-0.45, 0.6], [0.78, -0.3], [0, 0.05]];
     const frame = (t: number) => {
       raf = requestAnimationFrame(frame); const dt = Math.min(0.05, (t - last) / 1000); last = t;
-      const { w, h } = viewSize(), d = Math.min(2, devicePixelRatio); if (el.width !== Math.round(w * d)) { el.width = Math.round(w * d); el.height = Math.round(h * d); }
+      const { w, h } = viewSize(), d = Math.min(2, devicePixelRatio * scale()); if (el.width !== Math.round(w * d)) { el.width = Math.round(w * d); el.height = Math.round(h * d); }
       g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h);
       const px = (x: number, y: number): [number, number] => [w / 2 + x * w * 0.47, h / 2 - y * h * 0.44], o = gyro.out, [x, y] = px(o.x, o.y), [gx, gy] = px(goal.x, goal.y);
       const on = Math.hypot(x - gx, y - gy) < 44; hold = on ? hold + dt : Math.max(0, hold - dt * 2);

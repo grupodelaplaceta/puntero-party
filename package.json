@@ -9,7 +9,7 @@
     "start:lan": "HTTPS=1 PORT=8443 tsx src/server/index.ts",
     "typecheck": "tsc --noEmit",
     "test": "tsx --test tests/*.test.ts",
-    "test:e2e": "tsx tests/e2e.ts"
+    "test:e2e": "tsx tests/e2e.ts && tsx tests/pc.ts"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^6.0.3",
