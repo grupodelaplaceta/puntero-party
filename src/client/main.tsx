@@ -35,6 +35,8 @@ function App() {
   useEffect(() => { if (inMatch || !room) setCalib(false); setSheet(false); }, [inMatch, !room]);
   // El mando sigue activo tras una reconexión: avisar al servidor.
   const mine = room?.players.find((p) => p.id === net.me);
+  // Menú desde el mando del PC o con Esc.
+  useEffect(() => { const open = () => setSheet((v) => !v), esc = (e: KeyboardEvent) => { if (e.key === 'Escape') open(); }; window.addEventListener('menu', open); window.addEventListener('keydown', esc); return () => { window.removeEventListener('menu', open); window.removeEventListener('keydown', esc); }; }, []);
   const armed = !!mine && mine.sensor !== 'none';
   if (SCREEN && (gyro.state !== 'none') !== armed) gyro.remote(armed);
   useEffect(() => { if (armed) setMouse(false); }, [armed]);
@@ -51,7 +53,7 @@ function App() {
       <div className="sky" />
       {!data ? <Home /> : scene === 'sala' ? <Lobby room={data} onSettings={() => setSheet(true)} onAlbum={() => setBook(true)} onCalibrate={() => (SCREEN && !armed ? setMouse(false) : setCalib(true))} /> : scene === 'calibrar' ? <Calibrate onDone={() => setCalib(false)} /> : <Match room={data} onSettings={() => setSheet(true)} />}
       {!data && <div className="corner"><IconBtn icon={Icon.gear} label="Ajustes" onClick={() => setSheet(true)} /></div>}
-      {sheet && <SettingsSheet onClose={() => setSheet(false)} onRecalibrate={room && !inMatch ? () => { setSheet(false); setCalib(true); } : undefined} />}
+      {sheet && <SettingsSheet match={inMatch ? { host: room!.hostId === net.me } : undefined} onClose={() => setSheet(false)} onRecalibrate={room && !inMatch ? () => { setSheet(false); setCalib(true); } : undefined} />}
       {SCREEN && data && !armed && !(mouse && scene === 'sala') && <Pair paired={!!mine?.pad} onSkip={scene === 'sala' ? () => setMouse(true) : undefined} />}
       {data && armed && gyro.calibrated && (!game || sheet) && scene !== 'calibrar' && <PointerUI color={mine.color} />}
       {book && !inMatch && <Album onClose={() => setBook(false)} onUse={(look) => { setPrefs({ look }); socket.emit('profile', { look }); sfx('lock'); }} />}

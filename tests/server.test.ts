@@ -70,6 +70,13 @@ test('campeonato de 4 pruebas: alterna juegos, acumula puntos y llega al podio',
   a.s.emit('lobby'); await a.until((r) => r.phase === 'lobby');
 });
 
+test('salir a media partida: la partida sigue, el anfitrión cambia y se puede volver a entrar en la sala', async () => {
+  const [a, b, c] = await party(3); a.s.emit('settings', { mode: 'ffa', gameId: 'hojalata' }); a.s.emit('start', {}); await b.until((r) => r.phase === 'playing');
+  a.s.emit('leave'); await b.until((r) => r.players.length === 2 && r.hostId !== a.id); assert.equal(b.state.phase, 'playing'); const h = b.state.hostId === b.id ? b : c, o = h === b ? c : b;
+  o.s.emit('lobby'); await new Promise((r) => setTimeout(r, 80)); assert.equal(b.state.phase, 'playing', 'solo el anfitrión la termina para todos'); h.s.emit('lobby'); await o.until((r) => r.phase === 'lobby');
+  const again = new Client(a.token); assert.ok((await again.enter({ code: b.state.code })).id);
+});
+
 test('partida personalizada respeta reglas y duración', async () => {
   const [a] = await party(2); a.s.emit('settings', { mode: 'custom', gameId: 'galeones', ruleset: 'survival', duration: 97 }); a.s.emit('start', {}); await a.until((r) => r.phase === 'playing');
   assert.deepEqual([a.state.round!.ruleset, a.state.round!.duration], ['survival', 90]);

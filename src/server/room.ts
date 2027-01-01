@@ -185,7 +185,7 @@ export class Room {
       const i = p.input; i.x = clamp(num(d[0]), -1, 1); i.y = clamp(num(d[1]), -1, 1); i.roll = clamp(num(d[2]), -1.6, 1.6);
       p.socket?.volatile.emit('pin', [i.x, i.y, i.roll]);
     });
-    socket.on('press', (d: unknown) => { if (Array.isArray(d) && ['r1', 'l1', 'l2', 'shake'].includes(d[0])) p.socket?.emit('press', [d[0], d[1] ? 1 : 0]); });
+    socket.on('press', (d: unknown) => { if (Array.isArray(d) && ['r1', 'l1', 'l2', 'shake', 'menu'].includes(d[0])) p.socket?.emit('press', [d[0], d[1] ? 1 : 0]); });
     socket.on('sensor', (s: unknown) => { if ((s === 'gyro' || s === 'none' || s === 'sim') && p.padSocket === socket) { p.sensor = s; this.broadcast(); } });
     socket.on('disconnect', () => { if (p.padSocket !== socket) return; p.padSocket = null; p.pad = false; p.sensor = 'none'; p.input.x = p.input.y = p.input.roll = 0; this.broadcast(); });
     this.broadcast();

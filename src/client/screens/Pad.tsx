@@ -42,7 +42,7 @@ export function Pad() {
           onPointerDown={(e) => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); e.currentTarget.classList.add('on'); socket.emit('press', [k, 1]); buzz(14); }}
           onPointerUp={(e) => { e.currentTarget.classList.remove('on'); socket.emit('press', [k, 0]); }} onPointerCancel={(e) => { e.currentTarget.classList.remove('on'); socket.emit('press', [k, 0]); }}>
           <span className="pad-label">{b.t}</span><i className="pad-ring" style={{ ['--c' as string]: b.c }} /></button>))}</div>
-      <div className="recenter"><button type="button" onPointerDown={centre}>Centrar</button><button type="button" onClick={() => setSheet(true)}>Ajustes</button></div>
+      <div className="recenter"><button type="button" onPointerDown={centre}>Centrar</button><button type="button" onClick={() => setSheet(true)}>Ajustes</button><button type="button" onClick={() => socket.emit('press', ['menu', 1])}>Menú</button></div>
       {sheet && <SettingsSheet onClose={() => setSheet(false)} />}
     </div>);
 }

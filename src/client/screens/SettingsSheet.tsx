@@ -1,15 +1,27 @@
-import { useEffect, useReducer } from 'react';
+import { useEffect, useReducer, useState } from 'react';
+import { leave, socket } from '../net.ts';
 import { onPrefs, prefs, setPrefs } from '../prefs.ts';
 import { SCREEN } from '../role.ts';
 import { Btn, Stepper } from '../ui.tsx';
 
 const YES: [boolean, string][] = [[false, 'No'], [true, 'Sí']], VOL: [number, string][] = [[0, 'Nada'], [0.25, 'Bajo'], [0.5, 'Medio'], [0.8, 'Alto'], [1, 'Tope']];
-export function SettingsSheet({ onClose, onRecalibrate }: { onClose(): void; onRecalibrate?: () => void }) {
+/** Acción que corta la partida: pide un segundo toque. */
+function Sure({ text, again, onClick }: { text: string; again: string; onClick(): void }) {
+  const [ask, setAsk] = useState(false);
+  useEffect(() => { if (!ask) return; const t = setTimeout(() => setAsk(false), 4000); return () => clearTimeout(t); }, [ask]);
+  return <Btn cls={ask ? 'danger' : 'line'} onClick={() => (ask ? onClick() : setAsk(true))}>{ask ? again : text}</Btn>;
+}
+
+export function SettingsSheet({ onClose, onRecalibrate, match }: { match?: { host: boolean }; onClose(): void; onRecalibrate?: () => void }) {
   const [, up] = useReducer((x: number) => x + 1, 0);
   useEffect(() => onPrefs(up), []);
   return (
     <div className="sheet" role="dialog" aria-label="Ajustes"><div>
-      <div className="row between"><h2>Ajustes</h2><Btn cls="sm" onClick={onClose}>Hecho</Btn></div>
+      <div className="row between"><h2>{match ? 'Menú' : 'Ajustes'}</h2><Btn cls={match ? 'hot' : 'sm'} onClick={onClose}>{match ? 'Seguir' : 'Hecho'}</Btn></div>
+      {match && <div className="quit">
+        {match.host && <Sure text="Terminar para todos" again="Toca otra vez: todos a la sala" onClick={() => { socket.emit('lobby'); onClose(); }} />}
+        <Sure text="Salir de la partida" again={match.host ? 'Toca otra vez: sales y manda otro' : 'Toca otra vez para salir'} onClick={() => { onClose(); leave(); }} />
+        <p className="code-sub">La partida no se para mientras miras esto.</p></div>}
       <div className="opts" style={{ columnGap: 34 }}>
         {SCREEN ? <p className="code-sub">La sensibilidad, el suavizado y los ejes se ajustan en el móvil que usas de mando.</p> : <>
         <Stepper label="Sensibilidad" hint="Más alta: menos giro de muñeca" values={[0.6, 0.8, 1, 1.25, 1.5, 1.9].map((v) => [v, `${Math.round(v * 100)} %`])} value={prefs.sensitivity} onChange={(sensitivity) => setPrefs({ sensitivity })} />

@@ -10,7 +10,7 @@ import { prefs } from '../prefs.ts';
 import { keepAwake, viewSize } from '../stage.ts';
 import { Face } from '../Face.tsx';
 import { Petals } from '../Bloom.tsx';
-import { Btn, Icon } from '../ui.tsx';
+import { Btn, Icon, IconBtn } from '../ui.tsx';
 
 const secsLeft = () => Math.max(0, (net.phaseEndsAt - performance.now()) / 1000);
 
@@ -119,7 +119,8 @@ export function Match({ room, onSettings }: { room: RoomState; onSettings(): voi
   const wake = async () => { if (!(await gyro.enable())) { gyro.calibrate(); socket.emit('sensor', gyro.state); setLost(false); } else toast('No llega señal. Abre Ajustes del navegador y permite los sensores de movimiento.'); };
   return (<>
     {live && <GameHost room={room} key={`${room.round!.gameId}${room.round!.index}`} />}
-    {(room.phase === 'countdown' || room.phase === 'playing') && !lost && <div className="recenter"><button type="button" onPointerDown={() => { gyro.calibrate(); sfx('lock'); buzz(20); }}>Centrar</button><button type="button" onClick={onSettings}>Ajustes</button></div>}
+    {(room.phase === 'countdown' || room.phase === 'playing') && !lost && <div className="recenter"><button type="button" onPointerDown={() => { gyro.calibrate(); sfx('lock'); buzz(20); }}>Centrar</button><button type="button" onClick={onSettings}>Menú</button></div>}
+    {(SCREEN || !['countdown', 'playing'].includes(room.phase)) && <div className={`corner ${SCREEN ? 'tiny' : ''}`}><IconBtn icon={Icon.exit} label="Menú y salir" onClick={onSettings} /></div>}
     {room.phase === 'intro' && <Intro room={room} />}
     {room.phase === 'countdown' && <Count />}
     {room.phase === 'outro' && <div className="veil count word onview"><span>¡Tiempo!</span></div>}

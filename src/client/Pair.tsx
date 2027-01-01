@@ -15,6 +15,7 @@ export function startScreenLink() {
   socket.on('pin', (d: number[]) => gyro.take(d));
   socket.on('press', ([slot, down]: [string, number]) => {
     unlockAudio();
+    if (slot === 'menu') { window.dispatchEvent(new Event('menu')); return; }
     if (slot === 'shake') { if (!ui.on) gyro.shake(); return; }
     if (ui.on) { if (down && slot === 'r1') ui.press(); return; }
     const b = PADS.get(slot); if (b?.el.isConnected) b.press(!!down);
