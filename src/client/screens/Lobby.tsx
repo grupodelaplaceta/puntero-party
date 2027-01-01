@@ -7,6 +7,7 @@ import { setPrefs } from '../prefs.ts';
 import { Art, Btn, Icon, IconBtn, Stepper } from '../ui.tsx';
 import { Swatches } from './Home.tsx';
 import { gyro } from '../gyro.ts';
+import { sfx } from '../audio.ts';
 
 const MODE_HINT: Record<ModeId, string> = {
   quick: 'Un juego suelto con sus reglas habituales.', championship: 'Varias pruebas seguidas. Los puntos se acumulan hasta el podio.', ffa: 'Cada cual por su cuenta.',
@@ -15,7 +16,7 @@ const MODE_HINT: Record<ModeId, string> = {
 const DIFF: [1 | 2 | 3, string][] = [[1, 'Suave'], [2, 'Normal'], [3, 'Dura']];
 
 export function Lobby({ room, onCalibrate }: { room: RoomState; onCalibrate(): void }) {
-  const me = room.players.find((p) => p.id === net.me)!, host = room.hostId === net.me, s = room.settings;
+  const me = room.players.find((p) => p.id === net.me) ?? room.players[0], host = room.hostId === net.me, s = room.settings;
   const [qr, setQr] = useState(''), [big, setBig] = useState(false), [edit, setEdit] = useState(false);
   const seats = useRef<HTMLDivElement>(null);
   const url = `${location.origin}/?sala=${room.code}`;
@@ -25,6 +26,8 @@ export function Lobby({ room, onCalibrate }: { room: RoomState; onCalibrate(): v
     const f = (l: [string, number, number][]) => { for (const [id, x, y] of l) { const e = seats.current?.querySelector<HTMLElement>(`[data-id="${id}"] .dot`); if (e) e.style.transform = `translate(${x * 16}px,${-y * 9}px)`; } };
     socket.on('ptr', f); return () => { socket.off('ptr', f); };
   }, []);
+  const count = useRef(room.players.length);
+  useEffect(() => { const n = room.players.length; if (n !== count.current) sfx(n > count.current ? 'join' : 'leave'); count.current = n; }, [room.players.length]);
   const set = (p: Partial<Settings>) => socket.emit('settings', p);
   const share = async () => {
     try { if (navigator.share) await navigator.share({ title: 'Puntero Party', text: `Entra en mi sala: ${room.code}`, url }); else { await navigator.clipboard.writeText(url); toast('Enlace copiado'); } } catch { /* cancelado */ }
@@ -58,7 +61,7 @@ export function Lobby({ room, onCalibrate }: { room: RoomState; onCalibrate(): v
 
       <section className="block">
         <span className="lab">Modo</span>
-        <div className="chips" role="radiogroup" aria-label="Modo de juego">{(Object.keys(MODE_NAMES) as ModeId[]).map((m) => <button type="button" key={m} role="radio" aria-checked={s.mode === m} className="chip" disabled={!host} onClick={() => set({ mode: m })}>{MODE_NAMES[m]}</button>)}</div>
+        <div className="chips" role="radiogroup" aria-label="Modo de juego">{(Object.keys(MODE_NAMES) as ModeId[]).map((m) => <button type="button" key={m} role="radio" aria-checked={s.mode === m} className="chip" disabled={!host} onClick={() => { sfx('toggle'); set({ mode: m }); }}>{MODE_NAMES[m]}</button>)}</div>
         <p className="code-sub">{MODE_HINT[s.mode]}</p>
       </section>
 
@@ -66,8 +69,8 @@ export function Lobby({ room, onCalibrate }: { room: RoomState; onCalibrate(): v
         <span className="lab">Juego</span>
         <div className="cards" role="radiogroup" aria-label="Juego">
           {GAMES.map((g) => { const ok = !ruleset || s.mode === 'custom' || g.rulesets.includes(ruleset); return (
-            <button type="button" key={g.id} role="radio" aria-checked={s.gameId === g.id} disabled={!host || !ok} className="gcard" style={{ ['--bg' as string]: g.theme.bg, ['--fg' as string]: g.theme.fg, opacity: ok ? 1 : undefined }} onClick={() => set({ gameId: g.id })}>{Art[g.id]}<h3>{g.name}</h3><p>{g.tagline}</p></button>); })}
-          <button type="button" role="radio" aria-checked={!s.gameId} disabled={!host} className="gcard any" style={{ opacity: 1 }} onClick={() => set({ gameId: null })}><h3>Al azar</h3><p>Que decida la sala</p></button>
+            <button type="button" key={g.id} role="radio" aria-checked={s.gameId === g.id} disabled={!host || !ok} className="gcard" style={{ ['--bg' as string]: g.theme.bg, ['--fg' as string]: g.theme.fg, opacity: ok ? 1 : undefined }} onClick={() => { sfx('tap'); set({ gameId: g.id }); }}>{Art[g.id]}<h3>{g.name}</h3><p>{g.tagline}</p></button>); })}
+          <button type="button" role="radio" aria-checked={!s.gameId} disabled={!host} className="gcard any" style={{ opacity: 1 }} onClick={() => { sfx('tap'); set({ gameId: null }); }}><h3>Al azar</h3><p>Que decida la sala</p></button>
         </div>
       </section>}
 

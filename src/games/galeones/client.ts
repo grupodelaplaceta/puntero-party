@@ -34,6 +34,8 @@ export default function create(): ClientGame {
       parts.push({ x, y, z, vx: Math.cos(a) * v, vy: o.up * (0.4 + Math.random() * 0.8), vz: Math.sin(a) * v, life: l, max: l, s: o.s * (0.6 + Math.random() * 0.8), grow: o.grow ?? 0, g: o.g ?? 14, c: new T.Color(o.c[i % o.c.length]) });
     }
   };
+  /** Sonido situado: a la izquierda o derecha de la cámara y más flojo cuanto más lejos. */
+  const hear = (n: Parameters<ClientCtx['sfx']>[0], x: number, z: number, far = 95) => { const me = ships.get(c.meId); if (!me) return; const a = wrapAngle(Math.atan2(x - me.x, z - me.z) - camA), d = dist(me.x, me.z, x, z); c.sfx(n, { pan: d < 4 ? 0 : -Math.sin(a) * 0.85, vol: clamp(1.1 - d / far, 0, 1) }); };
   const near = (x: number, z: number) => { const me = ships.get(c.meId); return me ? dist(me.x, me.z, x, z) : 99; };
 
   const inst = (g: T.BufferGeometry, m: T.Material, n: number) => { const i = new T.InstancedMesh(keep(g), keep(m), n); i.count = 0; i.frustumCulled = false; scene.add(i); return i; };
@@ -107,8 +109,10 @@ export default function create(): ClientGame {
     lastGold = me[7];
   }
 
+  let stormT = 0;
   return {
-    music: { bpm: 138, root: 146.8, bass: [1, 0, 0, 8, 0, 0, 1, 0, 0, 8, 0, 0, 11, 0, 0, 6, 0, 0, 11, 0, 0, 6, 0, 0], lead: [13, 0, 13, 15, 0, 16, 18, 0, 0, 16, 0, 0, 15, 0, 11, 15, 0, 18, 16, 0, 15, 0, 0, 0], kick: [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0], hat: [0, 0, 0, 1, 0, 1], wave: 'triangle' },
+    ambience: 'mar',
+    music: { bpm: 138, root: 146.8, snare: [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0], bass: [1, 0, 0, 8, 0, 0, 1, 0, 0, 8, 0, 0, 11, 0, 0, 6, 0, 0, 11, 0, 0, 6, 0, 0], lead: [13, 0, 13, 15, 0, 16, 18, 0, 0, 16, 0, 0, 15, 0, 11, 15, 0, 18, 16, 0, 15, 0, 0, 0], kick: [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0], hat: [0, 0, 0, 1, 0, 1], wave: 'triangle' },
 
     init(ctx) {
       c = ctx; ren = new T.WebGLRenderer({ antialias: !c.lowQuality, powerPreference: 'high-performance' });
@@ -133,7 +137,7 @@ export default function create(): ClientGame {
       const mid = h('div', 'gl-top', '', c.hud); ui.time = h('div', 'gl-time', '', mid); ui.hull = h('div', 'gl-hull', '', c.deck); h('i', '', '', ui.hull); h('span', '', 'Casco', ui.hull);
       const cv = h('canvas', 'gl-map', '', c.deck); cv.width = cv.height = 444; map = cv.getContext('2d')!; map.scale(3, 3);
       ui.feed = h('div', 'gl-feed', '', c.hud); ui.big = h('div', 'gl-big', '', c.hud); ui.pops = h('div', 'gl-pops', '', c.hud); ui.cur = h('div', 'gl-cur', '', c.hud); ui.hurt = h('div', 'gl-hurt', '', c.hud);
-      sail = padButton(c.deck, 'l1 small', 'Arriar vela', () => { c.act('sail'); c.sfx('tap'); }); power = padButton(c.deck, 'l2 small', 'Sin botín', () => c.act('power'));
+      sail = padButton(c.deck, 'l1 small', 'Arriar vela', () => { c.act('sail'); c.sfx('sail'); }); power = padButton(c.deck, 'l2 small', 'Sin botín', () => c.act('power'));
       fire = padButton(c.deck, 'r1 big', 'Fuego', () => c.act('fire', [aim.x, aim.z]));
       const { w, h: H } = c.size(); this.resize(w, H);
     },
@@ -146,28 +150,28 @@ export default function create(): ClientGame {
       const me = c.meId;
       if (type === 'shot') {
         for (const [x, z, t] of d.s) balls.push({ x0: d.x, z0: d.z, x1: x, z1: z, t: 0, T: t });
-        const q = near(d.x, d.z), ax = d.x + Math.sin(d.a) * 3, az = d.z + Math.cos(d.a) * 3;
+        const ax = d.x + Math.sin(d.a) * 3, az = d.z + Math.cos(d.a) * 3;
         spark(9, ax, 2.2, az, { c: ['#fff3e0', '#ffcf9a', '#e9d2d8'], v: 4, up: 2.5, s: 0.8, life: 0.8, g: -1, grow: 1.4 }); spark(4, ax, 2, az, { c: ['#ffb02e', '#ffe98a'], v: 8, up: 3, s: 0.45, life: 0.25 });
-        if (q < 75) c.sfx('cannon'); if (d.id === me) { shake = Math.max(shake, 0.35); c.buzz(45); }
+        hear('cannon', d.x, d.z); if (d.id === me) { shake = Math.max(shake, 0.35); c.buzz(45); }
       } else if (type === 'land') {
-        if (d.k === 'sea') { spark(8, d.x, 0.2, d.z, { c: ['#fffaf0', '#bff3ea'], v: 3, up: 11, s: 0.5, life: 0.9, g: 22 }); if (near(d.x, d.z) < 45) c.sfx('splash'); }
+        if (d.k === 'sea') { spark(8, d.x, 0.2, d.z, { c: ['#fffaf0', '#bff3ea'], v: 3, up: 11, s: 0.5, life: 0.9, g: 22 }); hear('splash', d.x, d.z, 50); }
         else if (d.k === 'land') spark(8, d.x, 2.5, d.z, { c: ['#ffe2a6', '#b87a5a'], v: 6, up: 8, s: 0.55, life: 0.8 });
         else {
           spark(10, d.x, 2, d.z, { c: ['#a8613c', '#5b2b2f', '#ffdf9a'], v: 9, up: 10, s: 0.42, life: 1 }); spark(7, d.x, 2, d.z, { c: ['#ffb02e', '#ff6b3d', '#ffe98a'], v: 5, up: 4, s: 1, life: 0.45, grow: 2, g: 0 });
-          if (near(d.x, d.z) < 70) c.sfx('boom');
+          hear('wood', d.x, d.z);
           for (const v of ships.values()) if (dist(v.x, v.z, d.x, d.z) < 7) { v.hit = 1; if (v.id === me) { shake = 1; c.buzz(90); ui.hurt.animate([{ opacity: 0.9 }, { opacity: 0 }], 500); } else if (d.by === me) { pop('¡Impacto!', 'hit'); c.buzz(25); } }
         }
       } else if (type === 'sink') {
         const v = ships.get(d.id), n = (i: string) => (i === me ? 'Tú' : c.player(i)?.name ?? '');
         if (v) v.sink = 0.001;
         spark(26, d.x, 2, d.z, { c: ['#ffb02e', '#ff6b3d', '#ffe98a', '#5b2b2f'], v: 13, up: 14, s: 0.9, life: 1.2 }); spark(12, d.x, 3, d.z, { c: ['#6b4358', '#8a5a66'], v: 4, up: 4, s: 1.6, life: 1.8, g: -2, grow: 1.5 });
-        if (near(d.x, d.z) < 90) c.sfx('boom'); if (d.id === me) { deadT = now; c.sfx('lose'); c.buzz([120, 60, 200]); }
+        hear('boom', d.x, d.z, 120); if (d.id === me) { deadT = now; c.sfx('lose'); c.buzz([120, 60, 200]); }
         say(d.by ? `${n(d.by)} ${d.by === me ? 'hundes' : 'hunde'} a ${d.id === me ? 'ti' : n(d.id)}` : `${n(d.id)} ${d.id === me ? 'te hundes' : 'se hunde'}`, d.by === me ? 'good' : d.id === me ? 'bad' : '');
       } else if (type === 'gold') { spark(8, d.x, 1.5, d.z, { c: ['#ffd23e', '#fff0a8'], v: 4, up: 9, s: 0.3, life: 0.7 }); if (d.id === me) { c.sfx('coin'); c.buzz(20); } }
       else if (type === 'crate' && d.id === me) { c.sfx('power'); pop(POWERS[d.p as number], 'hit'); }
       else if (type === 'power' && d.id === me) { c.sfx('power'); c.buzz(40); }
-      else if (type === 'blast') { spark(24, d.x, 1, d.z, { c: ['#ffb02e', '#ff6b3d', '#fffaf0'], v: 12, up: 15, s: 1, life: 1 }); if (near(d.x, d.z) < 90) c.sfx('boom'); if (near(d.x, d.z) < 9) { shake = 1.4; c.buzz(160); } }
-      else if (type === 'bump' && near(d.x, d.z) < 12) { c.sfx('drop'); shake = Math.max(shake, 0.5); c.buzz(60); }
+      else if (type === 'blast') { spark(24, d.x, 1, d.z, { c: ['#ffb02e', '#ff6b3d', '#fffaf0'], v: 12, up: 15, s: 1, life: 1 }); hear('boom', d.x, d.z, 120); if (near(d.x, d.z) < 9) { shake = 1.4; c.buzz(160); } }
+      else if (type === 'bump' && near(d.x, d.z) < 12) { hear('wood', d.x, d.z); shake = Math.max(shake, 0.5); c.buzz(60); }
       else if (type === 'big') { say('Ha emergido un gran tesoro', 'good'); c.sfx('bell'); }
     },
 
@@ -234,6 +238,7 @@ export default function create(): ClientGame {
         v.label.style.display = show ? '' : 'none'; if (!show) continue;
         v.label.style.transform = `translate(-50%,-100%) translate(${((V.x + 1) / 2) * w}px,${((1 - V.y) / 2) * H}px)`; v.hp.style.width = `${s.s.find((r) => r[0] === v.id)?.[5] ?? 0}%`;
       }
+      if (s.r && mine && !(mine[6] & (F.dead | F.out)) && Math.hypot(mine[1], mine[2]) > s.r && t > stormT) { stormT = t + 1.3; c.sfx('storm'); c.buzz(60); }
       hud(s, mine); drawMap(s);
       // Calidad automática: si el móvil no llega, baja la resolución.
       slow = lerp(slow, dt, 0.03); if (t > 3 && slow > 1 / 38 && ratio > 0.7) { ratio = Math.max(0.7, ratio * 0.85); slow = 0.016; this.resize(w, H); }

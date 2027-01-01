@@ -1,26 +1,7 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { at, box, col, cyl, paint, type P3 } from '../../client/lowpoly.ts';
 import type { Island } from './world.ts';
-
-/** Todo el arte es procedural: geometría facetada con color por vértice, una sola llamada de dibujo por objeto. */
-const col = new T.Color();
-function paint(g: T.BufferGeometry, c: string, shade = 0) {
-  const n = g.index ? g.toNonIndexed() : g;
-  n.deleteAttribute('uv');
-  const k = n.attributes.position.count, a = new Float32Array(k * 3);
-  for (let i = 0; i < k; i += 3) {
-    col.set(c).offsetHSL(0, 0, (((i * 7919) % 13) / 13 - 0.5) * shade);
-    for (let j = 0; j < 3; j++) col.toArray(a, (i + j) * 3);
-  }
-  n.setAttribute('color', new T.BufferAttribute(a, 3));
-  n.computeVertexNormals();
-  return n;
-}
-type P3 = [number, number, number];
-const at = (g: T.BufferGeometry, p: P3, r: P3 = [0, 0, 0], s: P3 = [1, 1, 1]) =>
-  g.applyMatrix4(new T.Matrix4().compose(new T.Vector3(...p), new T.Quaternion().setFromEuler(new T.Euler(...r)), new T.Vector3(...s)));
-const box = (w: number, h: number, d: number, c: string, p: P3, r?: P3, sh = 0.04) => paint(at(new T.BoxGeometry(w, h, d), p, r), c, sh);
-const cyl = (a: number, b: number, h: number, c: string, p: P3, r?: P3, n = 7) => paint(at(new T.CylinderGeometry(a, b, h, n), p, r), c, 0.05);
 
 /** Casco por secciones: [z, semiancho, altura de la borda]. */
 function hull(color: string) {

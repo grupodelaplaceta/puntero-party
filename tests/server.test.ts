@@ -5,6 +5,9 @@ import { createApp } from '../src/server/index.ts';
 import { T, type Room } from '../src/server/room.ts';
 import type { RoomState } from '../src/shared/types.ts';
 import cocina from '../src/games/cocina/server.ts';
+import hojalata from '../src/games/hojalata/server.ts';
+import { dirTo, pos } from '../src/games/hojalata/track.ts';
+import voley from '../src/games/voley/server.ts';
 import galeones from '../src/games/galeones/server.ts';
 import { intent, STATIONS, H, W } from '../src/games/cocina/kitchen.ts';
 
@@ -63,7 +66,7 @@ test('campeonato de 4 pruebas: alterna juegos, acumula puntos y llega al podio',
     await a.until((r) => r.phase === 'results'); assert.equal(a.state.result!.ranking.length, 3);
     for (const s of a.state.standings) { sum.set(s.id, (sum.get(s.id) ?? 0) + s.gained); assert.equal(s.points, sum.get(s.id)); } a.s.emit('next');
   }
-  await a.until((r) => r.phase === 'final'); assert.equal(new Set(seen.map((s) => s.split('/')[0])).size, 2); assert.equal(new Set(seen).size >= 3, true, seen.join());
+  await a.until((r) => r.phase === 'final'); assert.equal(new Set(seen.map((s) => s.split('/')[0])).size, 4, seen.join());
   a.s.emit('lobby'); await a.until((r) => r.phase === 'lobby');
 });
 
@@ -90,4 +93,20 @@ test('cocina: una hamburguesa completa de principio a fin, y el fuego', () => {
   assert.ok(g.snapshot().s >= 30); assert.equal(ev.filter((e) => e[0] === 'served').length, 1);
   go('crate', 4); go('pan', 2); wait(16); assert.ok(g.pans[2].fire > 0); for (let i = 0; i < 6; i++) g.action('p0', 'shake'); assert.equal(g.pans[2].fire, 0);
   assert.equal(intent(g, undefined, '').act, null); wait(150); g.orders = [1, 2, 3, 4, 5].map((id) => ({ id, r: 0, left: 0.01, total: 60 })); g.update(0.1, 2); assert.ok(g.isOver()); assert.equal(g.finish().won, false);
+});
+
+test('vóley: apuntar mueve al jugador, el remate va adonde inclinas y el punto sube', () => {
+  const ps = fake(2), ev: [string, any][] = [], g = voley() as any; g.init({ players: ps, ruleset: 'teams', duration: 180, difficulty: 2, emit: (t: string, d: any) => ev.push([t, structuredClone(d)]) }); g.prepare(); g.serving = 0; g.turn = [0, 0]; g.toServe();
+  const run = (s: number) => { for (let i = 0; i < s * 30; i++) g.update(1 / 30); };
+  run(1); assert.equal(g.st, 0, 'espera al saque'); ps[0].input.roll = 0.45; g.action('p0', 'hit'); run(0.1); assert.equal(g.st, 1); assert.ok(g.lx < -2, `a la derecha de quien saca (${g.lx})`); assert.ok(g.lz > 0);
+  ps[1].input.x = 1; ps[1].input.y = -0.5; run(0.9); assert.ok(g.men[1].x > 2, `el equipo de enfrente mira al revés (${g.men[1].x})`);
+  run(3); assert.deepEqual(g.score, [1, 0]); assert.equal(ev.filter((e) => e[0] === 'point').length, 1); g.score = [15, 3]; assert.ok(g.isOver()); assert.equal(g.finish().ranking[0].id, 'p0');
+});
+
+test('tren: solo cuenta lo que se ve en la mira, con cargador y cadencia del servidor', () => {
+  const ps = fake(1), ev: [string, any][] = [], g = hojalata() as any; g.init({ players: ps, ruleset: 'coop', duration: 120, difficulty: 2, emit: (t: string, d: any) => ev.push([t, d]) }); g.prepare(); g.next = g.special = 999;
+  const run = (s: number) => { for (let i = 0; i < Math.round(s * 30); i++) g.update(1 / 30, (now += 1 / 30)); }; let now = 0; const f = g.spawn(0); run(3);
+  const at = () => dirTo(pos(f.k, f.s, now - f.t0)); const [x, y] = at(); g.action('p0', 'fire', [x + 0.5, y, now]); assert.equal(g.foes.length, 1); g.action('p0', 'fire', [x, y, now]); assert.equal(f.hp, 1, 'cadencia'); run(0.2); g.action('p0', 'fire', [...at(), now]); assert.equal(f.hp, 0); assert.equal(g.guns[0].pts, 10);
+  for (let i = 0; i < 20; i++) { run(0.14); g.action('p0', 'fire', [0, 0.4, now]); } assert.ok(ev.filter((e) => e[0] === 'shot').length <= 15, 'hay que recargar'); g.action('p0', 'fire', ['x', null, Infinity]); g.action('p0', 'bomb', 7);
+  g.spawn(1); run(11); assert.ok(g.hp < 100); g.hp = 0; assert.ok(g.isOver()); assert.equal(g.finish().stars, 0);
 });

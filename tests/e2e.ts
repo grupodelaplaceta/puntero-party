@@ -41,7 +41,7 @@ async function main() {
     if (r === 1) { await a.tap('Ver general'); await a.page.waitForTimeout(700); await shot(a, 'general'); }
     await a.page.locator('.results .btn.hot').tap();
   }
-  assert.equal(seen.size, 2); await a.page.waitForSelector('.podium'); await a.page.waitForTimeout(1800); await shot(a, 'podio'); ok('campeonato de 3 pruebas con los dos juegos, hasta el podio');
+  assert.equal(seen.size, 3); await a.page.waitForSelector('.podium'); await a.page.waitForTimeout(1800); await shot(a, 'podio'); ok('campeonato de 3 pruebas con tres juegos distintos, hasta el podio');
   await a.tap('Volver a la sala'); await a.page.waitForSelector('.lobby'); await a.page.getByLabel('Ajustes').tap(); await a.page.waitForTimeout(300); await shot(a, 'ajustes');
   for (const p of [a, m, n]) assert.deepEqual(p.errors, []); ok('ningún error en consola');
   await b.close(); await app.close();

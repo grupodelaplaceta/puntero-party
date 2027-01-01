@@ -1,5 +1,5 @@
 import type { GameMeta, PlayerInfo, PointerInput, RoundInfo } from '../shared/types.ts';
-import type { Sfx, Song } from './audio.ts';
+import type { Ambience, Sfx, Song } from './audio.ts';
 
 /* ---------- Ciclo de vida de un minijuego en el MÓVIL (solo pinta) ---------- */
 
@@ -24,12 +24,14 @@ export interface ClientCtx {
   /** Valores propios que viajan con el puntero 30 veces por segundo (máx. 6). */
   setExtra(v: number[]): void;
   onShake(fn: () => void): void;
-  sfx(n: Sfx): void;
+  /** Efecto con posición opcional: pan −1..1, vol 0..1. */
+  sfx(n: Sfx, o?: { pan?: number; vol?: number; rate?: number }): void;
   buzz(p: number | number[]): void;
   lowQuality: boolean;
 }
 export interface ClientGame {
   music?: Song;
+  ambience?: Ambience;
   init(ctx: ClientCtx): void | Promise<void>;
   /** Recibe el estado del servidor (20 Hz). */
   snapshot(s: any): void;

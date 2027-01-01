@@ -36,7 +36,8 @@ export default function create(): ClientGame {
   const ring = (x: number, y: number, r: number, f: number, col: string) => { g.lineCap = 'round'; g.lineWidth = 11; g.strokeStyle = '#12324a'; g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke(); g.lineWidth = 7; g.strokeStyle = col; g.beginPath(); g.arc(x, y, r, -1.57, -1.57 + 6.283 * clamp(f, 0.001, 1)); g.stroke(); };
 
   return {
-    music: { bpm: 126, root: 130.8, bass: [1, 0, 0, 1, 0, 0, 8, 0, 6, 0, 0, 6, 0, 0, 8, 0], lead: [13, 0, 17, 0, 20, 0, 0, 17, 18, 0, 15, 0, 13, 0, 0, 0, 20, 0, 17, 0, 13, 0, 0, 15, 17, 0, 15, 0, 12, 0, 0, 0], kick: [1, 0, 0, 0, 1, 0, 0, 0], hat: [0, 0, 1, 0], wave: 'square' },
+    ambience: 'cocina',
+    music: { bpm: 126, root: 130.8, snare: [0, 0, 0, 0, 1, 0, 0, 0], bass: [1, 0, 0, 1, 0, 0, 8, 0, 6, 0, 0, 6, 0, 0, 8, 0], lead: [13, 0, 17, 0, 20, 0, 0, 17, 18, 0, 15, 0, 13, 0, 0, 0, 20, 0, 17, 0, 13, 0, 0, 15, 17, 0, 15, 0, 12, 0, 0, 0], kick: [1, 0, 0, 0, 1, 0, 0, 0], hat: [0, 0, 1, 0], wave: 'square' },
     init(ctx) {
       c = ctx; cv = h('canvas', '', '', c.view); g = cv.getContext('2d')!; bg = document.createElement('canvas');
       c.hud.classList.add('ck'); c.deck.classList.add('ck');
@@ -59,18 +60,18 @@ export default function create(): ClientGame {
     event(type, d) {
       const me = d?.id === c.meId;
       if (type === 'do') {
-        const s = at(d.k, d.i), i = STATIONS.indexOf(s); kick.set(i, 1); swing.set(d.id, 1);
-        if (d.a === 'chop') { fly(5, s.x, s.y, ['#fff6d8', '#a6e37c', '#ff9d8f'], 130, 5, 0.45); c.sfx('chop'); }
-        else if (d.a === 'douse') { fly(9, s.x, s.y - 10, ['#ffffff', '#d7f1ff'], 120, 12, 0.5, -40); c.sfx('extinguish'); }
-        else if (d.a === 'fry') { fly(8, s.x, s.y, ['#ffffffb0'], 60, 9, 0.7, -90); c.sfx('sizzle'); }
-        else if (d.a === 'bin') { if (me) c.sfx('back'); }
-        else if (['take', 'pick', 'lift', 'plate'].includes(d.a)) { if (me) c.sfx('grab'); } else if (me) c.sfx('drop');
+        const s = at(d.k, d.i), i = STATIONS.indexOf(s), o = { pan: (s.x / W) * 1.6 - 0.8, vol: me ? 1 : 0.35 }; kick.set(i, 1); swing.set(d.id, 1);
+        if (d.a === 'chop') { fly(5, s.x, s.y, ['#fff6d8', '#a6e37c', '#ff9d8f'], 130, 5, 0.45); c.sfx('chop', o); }
+        else if (d.a === 'douse') { fly(9, s.x, s.y - 10, ['#ffffff', '#d7f1ff'], 120, 12, 0.5, -40); c.sfx('extinguish', o); }
+        else if (d.a === 'fry') { fly(8, s.x, s.y, ['#ffffffb0'], 60, 9, 0.7, -90); c.sfx('sizzle', o); }
+        else if (d.a === 'bin') { c.sfx('bin', o); }
+        else if (['take', 'pick', 'lift', 'plate'].includes(d.a)) { c.sfx(d.a === 'plate' ? 'plate' : 'grab', o); } else c.sfx(d.a === 'add' || d.a === 'set' ? 'plate' : 'drop', o);
         if (me) c.buzz(d.a === 'chop' ? 28 : 15);
       } else if (type === 'no' && me) { c.sfx('error'); c.buzz([20, 30, 20]); main.el.animate([{ transform: 'translateX(-7px)' }, { transform: 'translateX(7px)' }, { transform: 'none' }], 160); }
       else if (type === 'served') { const s = at('pass', 0); fly(26, s.x, s.y - 20, ['#ffe45c', '#ffffff', '#ffb02e'], 240, 7, 0.9, 500, 120); c.sfx('bell'); c.sfx('coin'); say(`${name(d.id)}: ${RECIPES[d.r].name} +${d.v}`, 'good'); c.buzz(me ? [30, 30, 60] : 20); }
       else if (type === 'lost') { say(d.n > 1 ? `Se van ${d.n} clientes` : 'Se va un cliente', 'bad'); c.sfx('lose'); ui.hearts.animate([{ transform: 'scale(1.5)' }, { transform: 'none' }], 400); }
       else if (type === 'fire') { say('¡Fuego en la cocina!', 'bad'); c.sfx('fire'); c.buzz([60, 40, 60]); }
-      else if (type === 'ready') c.sfx('ready'); else if (type === 'safe') { c.sfx('lock'); say('Fuego apagado', 'good'); } else if (type === 'order') c.sfx('tap');
+      else if (type === 'ready') c.sfx('ready'); else if (type === 'safe') { c.sfx('lock'); say('Fuego apagado', 'good'); } else if (type === 'order') c.sfx('ticket');
     },
     start() {},
     update(dt, t) {

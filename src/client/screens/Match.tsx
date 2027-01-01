@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { RULESET_NAMES, TEAM_COLORS, type RoomState } from '../../shared/types.ts';
-import { buzz, playMusic, sfx } from '../audio.ts';
+import { buzz, hurryMusic, playAmbience, playMusic, sfx } from '../audio.ts';
 import { gyro } from '../gyro.ts';
 import { gameMeta, loadClient, type ClientGame } from '../kit.ts';
 import { net, socket } from '../net.ts';
 import { prefs } from '../prefs.ts';
 import { keepAwake, viewSize } from '../stage.ts';
+import { Petals } from '../Bloom.tsx';
 import { Btn, Icon } from '../ui.tsx';
 
 const secsLeft = () => Math.max(0, (net.phaseEndsAt - performance.now()) / 1000);
@@ -18,7 +19,10 @@ function GameHost({ room }: { room: RoomState }) {
     let dead = false, raf = 0, sent = 0, last = performance.now(), extra: number[] = [], left = r.duration;
     const offs: (() => void)[] = [], queue: [string, any[]][] = [];
     const call = (k: 'snapshot' | 'event', ...a: any[]) => { const g = game.current; if (g) (g[k] as any)(...a); else if (k === 'snapshot') queue[0] = [k, a]; };
-    const onS = (s: unknown, l: number) => { left = l; call('snapshot', s); }, onE = (t: string, d: unknown) => call('event', t, d);
+    const onS = (s: unknown, l: number) => {
+      // Últimos segundos: tictac y música más rápida.
+      if (phase.current === 'playing' && l < 15 && l > 0) { hurryMusic(true); if (l <= 10 && Math.ceil(l) !== Math.ceil(left)) sfx('hurry', { rate: l < 4 ? 1.25 : 1 }); }
+      left = l; call('snapshot', s); }, onE = (t: string, d: unknown) => call('event', t, d);
     socket.on('s', onS); socket.on('ev', onE);
     (async () => {
       const g = (await loadClient(r.gameId))(); if (dead) return;
@@ -31,6 +35,7 @@ function GameHost({ room }: { room: RoomState }) {
       });
       if (dead) { g.dispose(); return; }
       game.current = g; queue.forEach(([k, a]) => (g as any)[k](...a));
+      playAmbience(g.ambience ?? null);
       if (phase.current === 'playing') { g.start(); playMusic(g.music ?? null); }
       socket.emit('loaded');
       const size = () => { const { w, h } = viewSize(); g.resize(w, h); };
@@ -42,8 +47,8 @@ function GameHost({ room }: { room: RoomState }) {
       };
       raf = requestAnimationFrame(frame);
     })().catch((e) => { console.error(e); net.notice = 'No se ha podido cargar el juego. Recarga la página.'; });
-    keepAwake(true);
-    return () => { dead = true; cancelAnimationFrame(raf); socket.off('s', onS); socket.off('ev', onE); offs.forEach((f) => f()); playMusic(null); game.current?.dispose(); game.current = null; keepAwake(false); };
+    keepAwake(true); playMusic(null);
+    return () => { dead = true; cancelAnimationFrame(raf); socket.off('s', onS); socket.off('ev', onE); offs.forEach((f) => f()); playMusic(null); playAmbience(null); game.current?.dispose(); game.current = null; keepAwake(false); };
   }, [r.gameId, r.index]);
   useEffect(() => {
     phase.current = room.phase;
@@ -57,7 +62,7 @@ function Count() {
   const [n, set] = useState(Math.ceil(secsLeft()));
   useEffect(() => { const i = setInterval(() => set(Math.min(3, Math.ceil(secsLeft()))), 60); return () => clearInterval(i); }, []);
   useEffect(() => { if (n > 0) { sfx('tick'); buzz(20); } }, [n]);
-  return <div className="veil count onview"><span key={n}>{n || ''}</span></div>;
+  return <div className="veil count onview"><i className="ros" key={`r${n}`} /><span key={n}>{n || ''}</span></div>;
 }
 
 function Intro({ room }: { room: RoomState }) {
@@ -65,7 +70,7 @@ function Intro({ room }: { room: RoomState }) {
   return (
     <div className="veil intro" style={{ ['--bg' as string]: g.theme.bg, ['--fg' as string]: g.theme.fg, ['--accent' as string]: g.theme.accent }}><div className="intro-in">
       <div><p className="tag">{r.total > 1 ? `Prueba ${r.index + 1} de ${r.total}, ${RULESET_NAMES[r.ruleset].toLowerCase()}` : RULESET_NAMES[r.ruleset]}</p><h2>{g.name}</h2><p className="goal">{g.goal[r.ruleset]}</p>
-        <p className="load">{r.ruleset === 'teams' && me ? <span style={{ background: TEAM_COLORS[me.team], color: '#fff', padding: '5px 11px', borderRadius: 9 }}>Vas con {me.team ? 'Turquesa' : 'Coral'}</span> : 'Empieza en cuanto estéis todos'}</p></div>
+        <p className="load">{r.ruleset === 'teams' && me ? <span style={{ background: TEAM_COLORS[me.team], color: '#fff', padding: '5px 11px', borderRadius: 9 }}>Vas con {me.team ? 'Turquesa' : 'Coral'}</span> : <><i className="ros spin" /> Empieza en cuanto estéis todos</>}</p></div>
       <div className="how">{g.controls.map((c) => <div key={c.text}>{Icon[c.gesture]}<span>{c.text}</span></div>)}</div>
     </div></div>);
 }
@@ -73,7 +78,7 @@ function Intro({ room }: { room: RoomState }) {
 function Results({ room }: { room: RoomState }) {
   const r = room.round!, res = room.result!, host = room.hostId === net.me, champ = r.total > 1, coop = r.ruleset === 'coop', mine = res.ranking.find((x) => x.id === net.me);
   const good = coop ? res.won : mine?.place === 1, [left, setLeft] = useState(Math.ceil(secsLeft())), [tab, setTab] = useState<'prueba' | 'general'>('prueba');
-  useEffect(() => { sfx(good ? 'win' : coop ? 'lose' : 'bell'); const i = setInterval(() => setLeft(Math.ceil(secsLeft())), 250), j = champ ? setTimeout(() => setTab('general'), 5000) : 0; return () => { clearInterval(i); clearTimeout(j); }; }, []);
+  useEffect(() => { sfx(good ? 'win' : coop ? 'lose' : 'bell'); const i = setInterval(() => setLeft(Math.ceil(secsLeft())), 250), j = champ ? setTimeout(() => setTab('general'), 5000) : 0, stars = [1, 2, 3].filter((n) => n <= (res.stars ?? 0)).map((n) => setTimeout(() => sfx('star', { rate: 0.9 + n * 0.12 }), 300 + n * 250)); return () => { clearInterval(i); clearTimeout(j); stars.forEach(clearTimeout); }; }, []);
   const who = (id: string) => room.players.find((p) => p.id === id);
   const rows = tab === 'prueba' ? res.ranking.map((x) => ({ id: x.id, pos: x.place, detail: x.detail, val: x.score, plus: 0 })) : room.standings.map((x, i) => ({ id: x.id, pos: i + 1, detail: '', val: x.points, plus: x.gained }));
   return (
@@ -95,13 +100,13 @@ function Results({ room }: { room: RoomState }) {
 
 function Final({ room }: { room: RoomState }) {
   const top = room.standings.slice(0, 3), who = (id: string) => room.players.find((p) => p.id === id), host = room.hostId === net.me;
-  useEffect(() => { sfx('win'); buzz([60, 40, 60, 40, 160]); }, []);
+  useEffect(() => { sfx('podium'); const t = setTimeout(() => sfx('win'), 1000); buzz([60, 40, 60, 40, 160]); return () => clearTimeout(t); }, []);
   return (
-    <div className="veil results"><div className="sky" /><div className="res" style={{ position: 'relative' }}>
+    <div className="veil results"><div className="sky" /><Petals /><div className="res" style={{ position: 'relative' }}>
       <div><h2>{who(top[0]?.id)?.name ?? 'Alguien'} gana el campeonato</h2><p className="sub">{room.round?.total} pruebas, {top[0]?.points} puntos.</p>
         <div className="table" style={{ marginTop: 16 }}>{room.standings.slice(3).map((s, i) => <div key={s.id} className={`tr ${s.id === net.me ? 'me' : ''}`} style={{ ['--c' as string]: who(s.id)?.color ?? '#999' }}><span className="pos">{i + 4}</span><i /><strong>{who(s.id)?.name ?? 'Se fue'}</strong><small /><b>{s.points}</b></div>)}</div>
         <div className="row">{host ? <Btn cls="hot" onClick={() => socket.emit('lobby')}>Volver a la sala</Btn> : <p className="sub">{who(room.hostId)?.name} decide qué viene ahora</p>}</div></div>
-      <div className="podium">{[1, 0, 2].map((i) => { const s = top[i]; return s ? <div key={i} style={{ ['--c' as string]: who(s.id)?.color ?? '#999', height: `${[100, 74, 54][i]}%`, animationDelay: `${[0.9, 0.5, 0.1][i]}s` }}><b>{i + 1}</b><strong>{who(s.id)?.name ?? 'Se fue'}</strong><span>{s.points} pt</span></div> : <span key={i} />; })}</div>
+      <div className="podium">{[1, 0, 2].map((i) => { const s = top[i]; return s ? <div key={i} style={{ ['--c' as string]: who(s.id)?.color ?? '#999', height: `${[100, 74, 54][i]}%`, animationDelay: `${[0.9, 0.5, 0.1][i]}s` }}><b className={i ? '' : 'champ'}>{i + 1}</b><strong>{who(s.id)?.name ?? 'Se fue'}</strong><span>{s.points} pt</span></div> : <span key={i} />; })}</div>
     </div></div>);
 }
 

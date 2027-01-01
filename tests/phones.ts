@@ -27,7 +27,7 @@ export class Phone {
   tap(t: string) { return this.page.getByText(t, { exact: true }).first().tap(); }
   /** Permiso + centro, moviendo el móvil para que haya señal. */
   async calibrate() {
-    await this.tap('Preparar mi mando'); const p = this.tap('Activar giroscopio');
+    await this.tap('Preparar mi mando'); await this.page.waitForFunction(() => !!document.querySelector('.calib') && !document.querySelector('.bloom')); const p = this.tap('Activar giroscopio');
     for (let i = 0; i < 14; i++) { await this.point((i % 2) * 0.4, 0); await this.page.waitForTimeout(50); } await p;
     await this.point(0, 0); await this.page.getByText('Este es mi centro').tap();
   }

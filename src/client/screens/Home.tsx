@@ -40,6 +40,7 @@ export function Home() {
         {invited ? join : <Btn cls="hot" disabled={busy} onClick={() => go(true)}>Crear sala</Btn>}
         {invited ? <Btn cls="line" disabled={busy} onClick={() => go(true)}>Crear otra sala</Btn> : join}
       </div>
+      <p className="house"><i className="ros" />Un juego de La Placeta</p>
     </div></div>
   );
 }
