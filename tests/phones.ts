@@ -9,10 +9,11 @@ export class Phone {
   /** Giro físico actual en grados: derecha, arriba, volante. */
   yaw = 0; pitch = 0; roll = 0;
   private constructor(readonly page: Page, private cdp: CDPSession, private base: number) {}
-  static async open(b: Browser, url: string, vp = { width: 390, height: 780 }, base = 40) {
-    const ctx = await b.newContext({ viewport: vp, hasTouch: true, isMobile: true, deviceScaleFactor: 2, permissions: ['accelerometer', 'gyroscope'] });
+  static async open(b: Browser, url: string, vp = { width: 390, height: 780 }, base = 40, o: { init?: string; userAgent?: string } = {}) {
+    const ctx = await b.newContext({ ...(o.userAgent ? { userAgent: o.userAgent } : {}), viewport: vp, hasTouch: true, isMobile: true, deviceScaleFactor: 2, permissions: ['accelerometer', 'gyroscope'] });
     const page = await ctx.newPage(), cdp = await ctx.newCDPSession(page), ph = new Phone(page, cdp, base);
     page.on('pageerror', (e) => ph.errors.push(String(e))); page.on('console', (m) => { if (m.type() === 'error') ph.errors.push(m.text()); });
+    if (o.init) await page.addInitScript(o.init);
     await page.goto(url); return ph;
   }
   /** Coloca el móvil girado respecto a la postura base (vertical, inclinado `base`°). */

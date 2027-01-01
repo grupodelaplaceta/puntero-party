@@ -20,7 +20,7 @@ export function FacePick({ look, color, onPick }: { look: number; color: string;
 
 export function Home() {
   const invited = (new URLSearchParams(location.search).get('sala') ?? '').toUpperCase().slice(0, 4);
-  const [name, setName] = useState(prefs.name), [color, setColor] = useState(prefs.color), [look, setLook] = useState(prefs.look), [code, setCode] = useState(invited);
+  const [name, setName] = useState(prefs.name || (new URLSearchParams(location.search).get('nombre') ?? '').slice(0, 14)), [color, setColor] = useState(prefs.color), [look, setLook] = useState(prefs.look), [code, setCode] = useState(invited);
   const [err, setErr] = useState(''), [busy, setBusy] = useState(false);
   const go = async (create: boolean) => {
     if (!name.trim()) return setErr('Ponte un nombre para que te reconozcan');

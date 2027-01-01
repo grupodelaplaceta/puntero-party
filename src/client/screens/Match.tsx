@@ -4,7 +4,7 @@ import { buzz, hurryMusic, playAmbience, playMusic, sfx } from '../audio.ts';
 import { count, finished, track } from '../album.ts';
 import { gyro } from '../gyro.ts';
 import { gameMeta, loadClient, type ClientGame } from '../kit.ts';
-import { net, socket } from '../net.ts';
+import { net, socket, toast } from '../net.ts';
 import { SCREEN } from '../role.ts';
 import { prefs } from '../prefs.ts';
 import { keepAwake, viewSize } from '../stage.ts';
@@ -116,7 +116,7 @@ function Final({ room }: { room: RoomState }) {
 
 export function Match({ room, onSettings }: { room: RoomState; onSettings(): void }) {
   const live = ['intro', 'countdown', 'playing', 'outro'].includes(room.phase), [lost, setLost] = useState(gyro.state === 'none' && !SCREEN);
-  const wake = async () => { if (!(await gyro.enable())) { gyro.calibrate(); socket.emit('sensor', gyro.state); setLost(false); } else { net.notice = 'No llega señal del giroscopio'; } };
+  const wake = async () => { if (!(await gyro.enable())) { gyro.calibrate(); socket.emit('sensor', gyro.state); setLost(false); } else toast('No llega señal. Abre Ajustes del navegador y permite los sensores de movimiento.'); };
   return (<>
     {live && <GameHost room={room} key={`${room.round!.gameId}${room.round!.index}`} />}
     {(room.phase === 'countdown' || room.phase === 'playing') && !lost && <div className="recenter"><button type="button" onPointerDown={() => { gyro.calibrate(); sfx('lock'); buzz(20); }}>Centrar</button><button type="button" onClick={onSettings}>Ajustes</button></div>}

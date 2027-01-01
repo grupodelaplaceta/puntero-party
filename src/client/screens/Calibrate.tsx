@@ -3,14 +3,10 @@ import { buzz, sfx } from '../audio.ts';
 import { gyro, type GyroError } from '../gyro.ts';
 import { net, socket } from '../net.ts';
 import { goFullscreen, scale, viewSize } from '../stage.ts';
+import { SensorHelp } from './SensorHelp.tsx';
 import { SCREEN } from '../role.ts';
 import { Btn } from '../ui.tsx';
 
-export const WHY: Record<GyroError, [string, string]> = {
-  inseguro: ['Falta una conexión segura', 'El navegador solo da acceso al giroscopio en páginas HTTPS. Abre la dirección que empieza por https://.'],
-  denegado: ['Permiso denegado', 'Sin movimiento no hay puntero. En iPhone: cierra esta pestaña, vuelve a abrirla y pulsa Permitir. En Android: candado de la barra de direcciones, Permisos, Sensores de movimiento.'],
-  'sin-sensor': ['No llega señal del giroscopio', 'Este dispositivo no tiene giroscopio o el navegador lo bloquea. Prueba con Chrome o Safari, fuera del modo ahorro.'],
-};
 const GOALS = 6;
 
 /** Permiso → postura → calentamiento con los punteros de toda la sala. */
@@ -18,8 +14,8 @@ export function Calibrate({ onDone }: { onDone(): void }) {
   const [step, setStep] = useState<'permiso' | 'postura' | 'dianas'>(gyro.state === 'none' ? 'permiso' : SCREEN ? 'dianas' : 'postura');
   const [err, setErr] = useState<GyroError | null>(null), [hits, setHits] = useState(0), cv = useRef<HTMLCanvasElement>(null);
 
-  const allow = async () => { goFullscreen(); const e = await gyro.enable(); setErr(e); if (!e) setStep('postura'); };
-  const centre = () => { gyro.calibrate(); sfx('lock'); buzz(30); socket.emit('sensor', gyro.state); setStep('dianas'); };
+  const allow = async () => { const e = await gyro.enable(); setErr(e); if (!e) setStep('postura'); };
+  const centre = () => { goFullscreen(); gyro.calibrate(); sfx('lock'); buzz(30); socket.emit('sensor', gyro.state); setStep('dianas'); };
 
   useEffect(() => {
     if (step !== 'dianas') return;
@@ -53,11 +49,10 @@ export function Calibrate({ onDone }: { onDone(): void }) {
   if (step === 'dianas') return (
     <div className="calib"><canvas ref={cv} /><div className="calib-side"><h2>{hits >= GOALS ? 'Mando a punto' : 'Lleva el puntero a la diana'}</h2><p>{hits >= GOALS ? 'Si alguna vez se descoloca, pulsa Centrar.' : `${hits} de ${GOALS}. Mueve el móvil entero, no el dedo.`}</p>
       <div className="calib-bar"><Btn cls="line" onClick={() => { gyro.calibrate(); sfx('lock'); }}>Centrar aquí</Btn><Btn cls={hits >= GOALS ? 'hot' : ''} onClick={onDone}>{hits >= GOALS ? 'Listo' : 'Saltar'}</Btn></div></div></div>);
-  const e = err && WHY[err];
   return (
     <div className="calib"><div className="calib-card"><div className="phone" aria-hidden />
-      {step === 'permiso'
-        ? <div><h2>{e ? e[0] : 'Tu móvil es el mando'}</h2><p>{e ? e[1] : 'Lo que apuntas con el móvil es lo que señalas en el juego. Necesitamos permiso para leer su movimiento.'}</p><div className="row"><Btn cls="hot" onClick={allow}>{e ? 'Reintentar' : 'Activar giroscopio'}</Btn><Btn cls="line" onClick={onDone}>Volver</Btn></div></div>
+      {err ? <SensorHelp err={err} onRetry={allow} onBack={onDone} /> : step === 'permiso'
+        ? <div><h2>Tu móvil es el mando</h2><p>Lo que apuntas con el móvil es lo que señalas en el juego. Necesitamos leer su movimiento.</p><div className="row"><Btn cls="hot" onClick={allow}>Activar giroscopio</Btn><Btn cls="line" onClick={onDone}>Volver</Btn></div></div>
         : <div><h2>Busca tu postura</h2><p>Sujeta el móvil en vertical, como un mando a distancia, apuntando hacia delante. Esa posición será el centro. En iPhone, activa el bloqueo de giro para que la pantalla no dé la vuelta.</p><div className="row"><Btn cls="hot" quiet onClick={centre}>Este es mi centro</Btn></div></div>}
     </div></div>);
 }

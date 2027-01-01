@@ -4,7 +4,14 @@ import { fromEuler, fromQuat, OneEuro, relative, SlipAxis, toScreen, type M3 } f
 import { viewSize } from './stage.ts';
 import { prefs } from './prefs.ts';
 
-export type GyroError = 'inseguro' | 'denegado' | 'sin-sensor';
+export type GyroError = 'inseguro' | 'denegado' | 'bloqueado' | 'sin-sensor';
+const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+export const isBrave = () => !!(navigator as any).brave;
+/** ¿El navegador tiene los sensores cerrados para esta página? */
+async function blocked() {
+  for (const name of ['gyroscope', 'accelerometer']) try { if ((await navigator.permissions.query({ name: name as PermissionName })).state === 'denied') return true; } catch { /* no lo sabe decir */ }
+  return false;
+}
 const SIM = new URLSearchParams(location.search).has('sim');
 
 /** Lee los sensores del móvil y los convierte en puntero. Único dueño de los listeners. */
@@ -28,6 +35,12 @@ class Gyro {
   private useFusion = false;
   private locked = false;
   private listening = false;
+  /** El sensor de fusión ha respondido que no tiene permiso. */
+  private refused = false;
+  private fusing = false;
+  private absolute = false;
+
+  get alive() { return this.got > 0; }
 
   /** Debe llamarse desde un toque: iOS solo muestra el permiso así. */
   async enable(): Promise<GyroError | null> {
@@ -37,21 +50,23 @@ class Gyro {
     if (!window.isSecureContext) return 'inseguro';
     const DOE = window.DeviceOrientationEvent as any, DME = window.DeviceMotionEvent as any;
     if (!DOE) return 'sin-sensor';
-    try {
-      // Las dos peticiones salen del mismo gesto, antes de ningún await.
-      const a = DOE.requestPermission?.(), b = DME?.requestPermission?.();
-      const [ra] = await Promise.all([a ?? 'granted', (b ?? Promise.resolve('granted')).catch?.(() => 'denied') ?? 'granted']);
-      if (ra !== 'granted') return 'denegado';
-    } catch { return 'denegado'; }
+    // Las dos peticiones salen del mismo toque, antes de cualquier espera y de pedir pantalla completa: esa también gasta el toque.
+    const ask = (E: any): Promise<string> => { try { return Promise.resolve(E?.requestPermission?.() ?? 'granted').catch(() => 'error'); } catch { return Promise.resolve('error'); } };
+    const asked = [ask(DOE), ask(DME)];
     if (!this.listening) {
       this.listening = true;
       window.addEventListener('deviceorientation', this.onEvent);
+      window.addEventListener('deviceorientationabsolute' as any, this.onAbsolute);
       window.addEventListener('devicemotion', this.onMotion);
-      this.startFusion();
       requestAnimationFrame(this.step);
     }
-    for (let i = 0; i < 30 && this.got < 3; i++) await new Promise((r) => setTimeout(r, 60));
-    if (this.got < 3) return 'sin-sensor';
+    const [answer] = await Promise.all(asked);
+    // Solo en iPhone un «no» es definitivo. En Android manda lo que llegue de verdad, diga lo que diga el permiso.
+    if (answer !== 'granted' && IOS) return 'denegado';
+    this.startFusion();
+    // Basta una lectura: con el móvil quieto en la mesa, Chrome no repite.
+    for (let i = 0; i < 50 && !this.got; i++) { if (i > 15 && this.refused) break; await new Promise((r) => setTimeout(r, 60)); }
+    if (!this.got) return answer === 'denied' || this.refused || (await blocked()) || isBrave() ? 'bloqueado' : 'sin-sensor';
     this.state = 'gyro';
     return null;
   }
@@ -83,7 +98,8 @@ class Gyro {
 
   private startFusion() {
     const S = (window as any).RelativeOrientationSensor;
-    if (!S) return;
+    if (!S || this.fusing) return;
+    this.fusing = true;
     try {
       const s = new S({ frequency: 60 });
       s.addEventListener('reading', () => {
@@ -94,16 +110,23 @@ class Gyro {
         this.useFusion = true; this.source = 'fusion';
         this.feed(fromQuat(q[0], q[1], q[2], q[3]));
       });
-      s.addEventListener('error', () => { if (this.useFusion) { this.useFusion = false; this.ref = null; } });
+      s.addEventListener('error', (e: any) => { this.fusing = false; if (e.error?.name === 'NotAllowedError') this.refused = true; if (this.useFusion) { this.useFusion = false; this.ref = null; } });
       s.start();
-    } catch { /* sin sensor de fusión: quedan los eventos */ }
+    } catch (e) { this.fusing = false; if ((e as Error).name === 'SecurityError') this.refused = true; /* quedan los eventos */ }
   }
 
   private onEvent = (e: DeviceOrientationEvent) => {
     if (e.beta === null || e.gamma === null) return;
-    if (this.useFusion) return;
+    if (this.useFusion || (this.absolute && this.locked)) return;
+    this.absolute = false;
     this.source = 'evento';
     this.feed(fromEuler(e.alpha ?? 0, e.beta, e.gamma));
+  };
+
+  /** Móviles sin giroscopio: brújula y acelerómetro. Tiembla más, pero apunta. Solo si no llega nada mejor. */
+  private onAbsolute = (e: DeviceOrientationEvent) => {
+    if (e.beta === null || e.gamma === null || this.useFusion || (this.got && !this.absolute)) return;
+    this.absolute = true; this.source = 'evento'; this.feed(fromEuler(e.alpha ?? 0, e.beta, e.gamma));
   };
 
   private feed(device: M3) {

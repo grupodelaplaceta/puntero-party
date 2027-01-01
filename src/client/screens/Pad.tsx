@@ -6,7 +6,7 @@ import { socket } from '../net.ts';
 import { PAD } from '../role.ts';
 import { goFullscreen, keepAwake } from '../stage.ts';
 import { Btn } from '../ui.tsx';
-import { WHY } from './Calibrate.tsx';
+import { SensorHelp } from './SensorHelp.tsx';
 import { SettingsSheet } from './SettingsSheet.tsx';
 
 interface PadUi { bg: string; b: Record<string, { t: string; bg: string; fg: string; c: number; n: number }> }
@@ -25,15 +25,15 @@ export function Pad() {
     let raf = 0, t0 = 0; const f = (t: number) => { raf = requestAnimationFrame(f); if (t - t0 < 15 || !gyro.calibrated) return; t0 = t; const o = gyro.out, q = (v: number) => Math.round(v * 1000) / 1000; socket.volatile.emit('in', [q(o.x), q(o.y), q(o.roll)]); }; raf = requestAnimationFrame(f);
     return () => { off(); cancelAnimationFrame(raf); };
   }, []);
-  const allow = async () => { goFullscreen(); keepAwake(true); const e = await gyro.enable(); setErr(e); if (!e) setStep('postura'); };
+  const allow = async () => { const e = await gyro.enable(); keepAwake(true); setErr(e); if (!e) setStep('postura'); };
   const centre = () => { gyro.calibrate(); sfx('lock'); buzz(30); };
 
   if (fail) return <div className="calib"><div className="calib-card"><i className="ros" style={{ fontSize: 110 }} /><div><h2>Mando sin enlazar</h2><p>{fail}</p></div></div></div>;
-  if (step !== 'mando') { const e = err && WHY[err]; return (
-    <div className="calib"><div className="calib-card"><div className="phone" aria-hidden />{step === 'permiso'
-      ? <div><h2>{e ? e[0] : who ? `${who.name}, este es tu mando` : 'Enlazando…'}</h2><p>{e ? e[1] : 'El juego se ve en el ordenador. Aquí solo tendrás los botones.'}</p><div className="row"><Btn cls="hot" disabled={!who} onClick={allow}>{e ? 'Reintentar' : 'Activar giroscopio'}</Btn></div></div>
-      : <div><h2>Apunta al ordenador</h2><p>Sujeta el móvil en vertical, apuntando al centro de la pantalla del ordenador, y pulsa. En iPhone, activa antes el bloqueo de giro.</p><div className="row"><Btn cls="hot" onClick={() => { centre(); socket.emit('sensor', gyro.state); setStep('mando'); }}>Este es mi centro</Btn></div></div>}
-    </div></div>); }
+  if (step !== 'mando') return (
+    <div className="calib"><div className="calib-card"><div className="phone" aria-hidden />{err ? <SensorHelp err={err} onRetry={allow} /> : step === 'permiso'
+      ? <div><h2>{who ? `${who.name}, este es tu mando` : 'Enlazando…'}</h2><p>El juego se ve en el ordenador. Aquí solo tendrás los botones.</p><div className="row"><Btn cls="hot" disabled={!who} onClick={allow}>Activar giroscopio</Btn></div></div>
+      : <div><h2>Apunta al ordenador</h2><p>Sujeta el móvil en vertical, apuntando al centro de la pantalla del ordenador, y pulsa. En iPhone, activa antes el bloqueo de giro.</p><div className="row"><Btn cls="hot" onClick={() => { goFullscreen(); centre(); socket.emit('sensor', gyro.state); setStep('mando'); }}>Este es mi centro</Btn></div></div>}
+    </div></div>);
   return (
     <div className="remote" style={{ background: pad.bg }}>
       <div className="remote-top">{who && <Face look={who.look} color={who.color} size={104} mood="feliz" />}<strong>{who?.name}</strong><small>{online ? 'Mira el ordenador' : 'Reconectando…'}</small></div>
