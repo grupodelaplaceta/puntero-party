@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { buzz, sfx } from '../audio.ts';
+import { Face } from '../Face.tsx';
 import { gyro, type GyroError } from '../gyro.ts';
 import { socket } from '../net.ts';
 import { PAD } from '../role.ts';
@@ -13,7 +14,7 @@ const PLACE: Record<string, string> = { r1: 'big r1', l1: 'small l1', l2: 'small
 
 /** El móvil como mando puro: la imagen está en el ordenador. */
 export function Pad() {
-  const [who, setWho] = useState<{ name: string; color: string } | null>(null), [fail, setFail] = useState(''), [err, setErr] = useState<GyroError | null>(null);
+  const [who, setWho] = useState<{ name: string; color: string; look: number } | null>(null), [fail, setFail] = useState(''), [err, setErr] = useState<GyroError | null>(null);
   const [step, setStep] = useState<'permiso' | 'postura' | 'mando'>('permiso'), [pad, setPad] = useState<PadUi>({ bg: '#1b2fe0', b: {} }), [sheet, setSheet] = useState(false), [online, setOnline] = useState(false), end = useRef(false);
   useEffect(() => {
     const pair = () => { if (end.current) return; socket.timeout(7000).emit('pair', PAD, (e: unknown, r: any) => { if (e) return setTimeout(pair, 1500); if (r.error) return setFail(r.error); setFail(''); setWho(r); setOnline(true); if (gyro.calibrated) socket.emit('sensor', gyro.state); }); };
@@ -35,7 +36,7 @@ export function Pad() {
     </div></div>); }
   return (
     <div className="remote" style={{ background: pad.bg }}>
-      <div className="remote-top"><i className="ros" style={{ background: who?.color }} /><strong>{who?.name}</strong><small>{online ? 'Mira el ordenador' : 'Reconectando…'}</small></div>
+      <div className="remote-top">{who && <Face look={who.look} color={who.color} size={104} mood="feliz" />}<strong>{who?.name}</strong><small>{online ? 'Mira el ordenador' : 'Reconectando…'}</small></div>
       <div className="deck">{Object.entries(pad.b).map(([k, b]) => (
         <button type="button" key={k} className={`pad ${PLACE[k]} ${b.n ? 'now' : ''}`} style={{ ['--pad' as string]: b.bg, ['--pad-ink' as string]: b.fg }} onContextMenu={(e) => e.preventDefault()}
           onPointerDown={(e) => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); e.currentTarget.classList.add('on'); socket.emit('press', [k, 1]); buzz(14); }}

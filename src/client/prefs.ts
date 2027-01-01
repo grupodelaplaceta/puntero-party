@@ -2,7 +2,7 @@ import { COLORS } from '../shared/types.ts';
 import { pick } from '../shared/util.ts';
 
 const KEY = 'puntero-party';
-const base = { name: '', color: pick(COLORS), sensitivity: 1, smooth: 1, invertX: false, invertY: false, sound: 0.8, music: 0.5, buzz: true, quality: 'auto' as 'auto' | 'alta' | 'baja', token: '', room: '' };
+const base = { name: '', color: pick(COLORS), look: Math.floor(Math.random() * 9999), sensitivity: 1, smooth: 1, invertX: false, invertY: false, sound: 0.8, music: 0.5, buzz: true, quality: 'auto' as 'auto' | 'alta' | 'baja', token: '', room: '' };
 export type Prefs = typeof base;
 
 let saved: Partial<Prefs> = {};

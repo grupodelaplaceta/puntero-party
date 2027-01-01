@@ -7,6 +7,7 @@ import { net, socket } from '../net.ts';
 import { SCREEN } from '../role.ts';
 import { prefs } from '../prefs.ts';
 import { keepAwake, viewSize } from '../stage.ts';
+import { Face } from '../Face.tsx';
 import { Petals } from '../Bloom.tsx';
 import { Btn, Icon } from '../ui.tsx';
 
@@ -72,6 +73,7 @@ function Intro({ room }: { room: RoomState }) {
     <div className="veil intro" style={{ ['--bg' as string]: g.theme.bg, ['--fg' as string]: g.theme.fg, ['--accent' as string]: g.theme.accent }}><div className="intro-in">
       <div><p className="tag">{r.total > 1 ? `Prueba ${r.index + 1} de ${r.total}, ${RULESET_NAMES[r.ruleset].toLowerCase()}` : RULESET_NAMES[r.ruleset]}</p><h2>{g.name}</h2><p className="goal">{g.goal[r.ruleset]}</p>
         <p className="load">{r.ruleset === 'teams' && me ? <span style={{ background: TEAM_COLORS[me.team], color: '#fff', padding: '5px 11px', borderRadius: 9 }}>Vas con {me.team ? 'Turquesa' : 'Coral'}</span> : <><i className="ros spin" /> Empieza en cuanto estéis todos</>}</p></div>
+      <div className="gang">{room.players.map((p, i) => <span key={p.id} style={{ animationDelay: `${i * -0.13}s` }}><Face look={p.look} color={p.color} size={62} mood={p.id === net.me ? 'guiño' : 'feliz'} /></span>)}</div>
       <div className="how">{g.controls.map((c) => <div key={c.text}>{Icon[c.gesture]}<span>{c.text}</span></div>)}</div>
     </div></div>);
 }
@@ -95,7 +97,7 @@ function Results({ room }: { room: RoomState }) {
         </div>
       </div>
       <div className="table" key={tab}>{rows.map((x, i) => { const p = who(x.id); return (
-        <div key={x.id} className={`tr ${x.id === net.me ? 'me' : ''} ${x.pos === 1 ? 'first' : ''}`} style={{ ['--c' as string]: p?.color ?? '#999', animationDelay: `${i * 0.07}s` }}><span className="pos">{x.pos}</span><i /><strong>{p?.name ?? 'Se fue'}</strong><small>{x.detail}</small><b>{x.plus ? <em>+{x.plus}</em> : null}{x.val}</b></div>); })}</div>
+        <div key={x.id} className={`tr ${x.id === net.me ? 'me' : ''} ${x.pos === 1 ? 'first' : ''}`} style={{ ['--c' as string]: p?.color ?? '#999', animationDelay: `${i * 0.07}s` }}><span className="pos">{x.pos}</span>{p ? <Face look={p.look} color={p.color} size={34} mood={x.pos === 1 ? 'feliz' : i === rows.length - 1 ? 'triste' : 'bien'} /> : <i />}<strong>{p?.name ?? 'Se fue'}</strong><small>{x.detail}</small><b>{x.plus ? <em>+{x.plus}</em> : null}{x.val}</b></div>); })}</div>
     </div></div>);
 }
 
@@ -105,9 +107,9 @@ function Final({ room }: { room: RoomState }) {
   return (
     <div className="veil results"><div className="sky" /><Petals /><div className="res" style={{ position: 'relative' }}>
       <div><h2>{who(top[0]?.id)?.name ?? 'Alguien'} gana el campeonato</h2><p className="sub">{room.round?.total} pruebas, {top[0]?.points} puntos.</p>
-        <div className="table" style={{ marginTop: 16 }}>{room.standings.slice(3).map((s, i) => <div key={s.id} className={`tr ${s.id === net.me ? 'me' : ''}`} style={{ ['--c' as string]: who(s.id)?.color ?? '#999' }}><span className="pos">{i + 4}</span><i /><strong>{who(s.id)?.name ?? 'Se fue'}</strong><small /><b>{s.points}</b></div>)}</div>
+        <div className="table" style={{ marginTop: 16 }}>{room.standings.slice(3).map((s, i) => <div key={s.id} className={`tr ${s.id === net.me ? 'me' : ''}`} style={{ ['--c' as string]: who(s.id)?.color ?? '#999' }}><span className="pos">{i + 4}</span>{who(s.id) ? <Face look={who(s.id)!.look} color={who(s.id)!.color} size={34} /> : <i />}<strong>{who(s.id)?.name ?? 'Se fue'}</strong><small /><b>{s.points}</b></div>)}</div>
         <div className="row">{host ? <Btn cls="hot" onClick={() => socket.emit('lobby')}>Volver a la sala</Btn> : <p className="sub">{who(room.hostId)?.name} decide qué viene ahora</p>}</div></div>
-      <div className="podium">{[1, 0, 2].map((i) => { const s = top[i]; return s ? <div key={i} style={{ ['--c' as string]: who(s.id)?.color ?? '#999', height: `${[100, 74, 54][i]}%`, animationDelay: `${[0.9, 0.5, 0.1][i]}s` }}><b className={i ? '' : 'champ'}>{i + 1}</b><strong>{who(s.id)?.name ?? 'Se fue'}</strong><span>{s.points} pt</span></div> : <span key={i} />; })}</div>
+      <div className="podium">{[1, 0, 2].map((i) => { const s = top[i]; return s ? <div key={i} style={{ ['--c' as string]: who(s.id)?.color ?? '#999', height: `${[100, 74, 54][i]}%`, animationDelay: `${[0.9, 0.5, 0.1][i]}s` }}>{who(s.id) && <Face cls="top" look={who(s.id)!.look} color={who(s.id)!.color} size={i ? 70 : 92} mood={(['feliz', 'guiño', 'bien'] as const)[i]} />}<b className={i ? '' : 'champ'}>{i + 1}</b><strong>{who(s.id)?.name ?? 'Se fue'}</strong><span>{s.points} pt</span></div> : <span key={i} />; })}</div>
     </div></div>);
 }
 

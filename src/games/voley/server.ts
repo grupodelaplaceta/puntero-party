@@ -28,7 +28,7 @@ class Voley implements ServerGame {
     const l = this.team(this.serving); this.st = 0; this.wait = 6; this.touches = 0; this.last = null; this.passer = null;
     this.server = l[this.turn[this.serving]++ % l.length];
     for (const m of this.men) { m.swing = m.jump = 0; }
-    this.server.x = this.server.hx * 0.4; this.server.z = side(this.serving) * (HD + 0.5); this.server.lag = 1 + Math.random();
+    this.server.x = this.server.hx * 0.4; this.server.z = side(this.serving) * (HD + 0.1); this.server.lag = 1 + Math.random();
   }
 
   update(dt: number) {

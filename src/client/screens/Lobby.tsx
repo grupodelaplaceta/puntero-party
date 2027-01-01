@@ -5,7 +5,8 @@ import { GAMES } from '../kit.ts';
 import { leave, net, socket, toast } from '../net.ts';
 import { setPrefs } from '../prefs.ts';
 import { Art, Btn, Icon, IconBtn, Stepper } from '../ui.tsx';
-import { Swatches } from './Home.tsx';
+import { Face } from '../Face.tsx';
+import { FacePick, Swatches } from './Home.tsx';
 import { gyro } from '../gyro.ts';
 import { sfx } from '../audio.ts';
 import { SCREEN } from '../role.ts';
@@ -54,7 +55,7 @@ export function Lobby({ room, onCalibrate, onSettings }: { room: RoomState; onCa
           {room.players.map((p) => (
             <button type="button" key={p.id} data-id={p.id} className={`seat ${p.connected ? '' : 'off'} ${p.sensor !== 'none' ? 'ok' : ''} ${showTeams ? `team${p.team}` : ''}`} style={{ ['--c' as string]: p.color }}
               onClick={() => { if (p.id === me.id) { if (ruleset === 'teams') socket.emit('profile', { team: me.team ? 0 : 1 }); else setEdit(true); } else if (host && !p.bot && confirmKick(p.name)) socket.emit('kick', { id: p.id }); }}>
-              <span className="dot" /><strong>{p.name}</strong>
+              <Face cls="dot" look={p.look} color={p.color} size={58} mood={!p.connected ? 'triste' : p.sensor === 'none' ? 'bien' : 'feliz'} /><strong>{p.name}</strong>
               <small>{!p.connected ? 'Sin conexión' : p.bot ? 'Bot' : ruleset === 'teams' ? TEAM_NAMES[p.team] : p.screen && !p.pad ? 'Falta su mando' : p.sensor === 'none' ? 'Sin calibrar' : p.id === me.id ? 'Tú' : p.id === room.hostId ? 'Anfitrión' : 'Listo'}</small>
             </button>))}
           {Array.from({ length: Math.max(0, (room.players.length > 4 ? 8 : 4) - room.players.length) }, (_, i) => <div key={i} className="seat free">Libre</div>)}
@@ -94,6 +95,7 @@ export function Lobby({ room, onCalibrate, onSettings }: { room: RoomState; onCa
 
     {big && <div className="sheet" onClick={() => setBig(false)}><div style={{ justifyItems: 'center', textAlign: 'center' }}><p className="code">{room.code}</p><div className="qr" style={{ width: 'min(74cqw, 62cqh)', height: 'min(74cqw, 62cqh)', padding: 16 }} dangerouslySetInnerHTML={{ __html: qr }} /><Btn onClick={() => setBig(false)}>Cerrar</Btn></div></div>}
     {edit && <div className="sheet"><div><h2>Tu jugador</h2>
+      <FacePick look={me.look} color={me.color} onPick={(look) => { setPrefs({ look }); socket.emit('profile', { look }); }} />
       <label className="field"><span>Nombre</span><input defaultValue={me.name} maxLength={14} onBlur={(e) => { const name = e.target.value.trim(); if (name) { setPrefs({ name }); socket.emit('profile', { name }); } }} /></label>
       <div className="field"><span>Color</span><Swatches value={me.color} taken={room.players.filter((p) => p !== me).map((p) => p.color)} onPick={(color) => { setPrefs({ color }); socket.emit('profile', { color }); }} /></div>
       {gyro.source && <p className="code-sub">Sensor: {{ fusion: 'fusión giroscopio + acelerómetro', evento: 'orientación del sistema', sim: 'simulador de desarrollo', remoto: 'móvil enlazado' }[gyro.source]}</p>}

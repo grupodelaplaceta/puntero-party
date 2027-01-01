@@ -20,7 +20,7 @@ function take(s: RoomState) { net.room = s; net.phaseEndsAt = s.phaseLeft ? perf
 
 export function enter(d: { create?: boolean; code?: string; resume?: boolean }): Promise<string | null> {
   return new Promise((ok) => {
-    socket.timeout(7000).emit('enter', { ...d, token: prefs.token, name: prefs.name, color: prefs.color, screen: SCREEN }, (err: unknown, r: any) => {
+    socket.timeout(7000).emit('enter', { ...d, token: prefs.token, name: prefs.name, color: prefs.color, look: prefs.look, screen: SCREEN }, (err: unknown, r: any) => {
       if (err) return ok('El servidor no responde. Revisa la conexión.');
       if (r.error) { if (r.gone) setPrefs({ room: '' }); return ok(r.error); }
       net.me = r.id; net.padKey = r.padKey; take(r.state);

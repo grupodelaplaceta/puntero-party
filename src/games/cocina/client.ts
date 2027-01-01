@@ -1,6 +1,7 @@
 import { clamp, lerp } from '../../shared/util.ts';
 import { h, mmss, padButton, SnapBuffer, type ClientCtx, type ClientGame } from '../../client/kit.ts';
 import { scale } from '../../client/stage.ts';
+import { drawHead, lookOf, type Mood } from '../../client/avatar.ts';
 import { background, board, crate, dish, food, glove, INK, pan, RR } from './draw.ts';
 import { asKitchen, BURN, COOK, CUTS, DOUSE, H, HEARTS, intent, isPlate, plateItems, RECIPES, STATIONS, toWorld, under, W, type Snap } from './kitchen.ts';
 import './style.css';
@@ -9,7 +10,7 @@ interface Bit { x: number; y: number; vx: number; vy: number; t: number; T: numb
 
 export default function create(): ClientGame {
   let c: ClientCtx, cv: HTMLCanvasElement, g: CanvasRenderingContext2D, bg: HTMLCanvasElement, k = 1, ox = 0, oy = 0, dpr = 2;
-  const buf = new SnapBuffer<Snap>(), bits: Bit[] = [], kick = new Map<number, number>(), tickets = new Map<number, { el: HTMLElement; bar: HTMLElement }>(), swing = new Map<string, number>();
+  const buf = new SnapBuffer<Snap>(), bits: Bit[] = [], kick = new Map<number, number>(), tickets = new Map<number, { el: HTMLElement; bar: HTMLElement; fc: HTMLCanvasElement; mood: string; look: number }>(), swing = new Map<string, number>();
   const ui: Record<string, HTMLElement> = {};
   let main: ReturnType<typeof padButton>, last = '';
 
@@ -19,9 +20,9 @@ export default function create(): ClientGame {
   const name = (id: string) => (id === c.meId ? 'Tú' : c.player(id)?.name ?? '');
 
   function ticket(id: number, r: number) {
-    const q = RECIPES[r], el = h('div', 'ck-ticket', '', ui.orders); h('b', '', q.name, el); const ic = h('div', 'ck-need', '', el);
+    const q = RECIPES[r], el = h('div', 'ck-ticket', '', ui.orders); h('b', '', q.name, el); const fc = h('canvas', 'ck-face', '', el); fc.width = fc.height = 132; const ic = h('div', 'ck-need', '', el);
     for (const it of q.items) { const b = h('canvas', '', '', ic), x = b.getContext('2d')!; b.width = b.height = 96; x.translate(48, 48); x.scale(1.4, 1.4); food(x, it); }
-    const bar = h('i', '', '', h('u', '', '', el)); const t = { el, bar }; tickets.set(id, t); return t;
+    const bar = h('i', '', '', h('u', '', '', el)); const t = { el, bar, fc, mood: '' as string, look: id * 131 + 7 }; tickets.set(id, t); return t;
   }
   function hud(s: Snap) {
     ui.time.textContent = mmss(c.timeLeft()); ui.time.classList.toggle('hot', c.timeLeft() < 20);
@@ -31,7 +32,7 @@ export default function create(): ClientGame {
     [...ui.marks.children].forEach((m, i) => { (m as HTMLElement).style.left = `${(s.g[i] / s.g[2]) * 100}%`; m.classList.toggle('on', s.s >= s.g[i]); });
     [...ui.hearts.children].forEach((m, i) => m.classList.toggle('off', i >= s.v));
     for (const [id, t] of tickets) if (!s.o.some((o) => o[0] === id)) { tickets.delete(id); t.el.classList.add('gone'); setTimeout(() => t.el.remove(), 250); }
-    for (const [id, r, l, T] of s.o) { const t = tickets.get(id) ?? ticket(id, r), f = l / T; t.bar.style.width = `${f * 100}%`; t.el.classList.toggle('mid', f < 0.5); t.el.classList.toggle('late', f < 0.25); }
+    for (const [id, r, l, T] of s.o) { const t = tickets.get(id) ?? ticket(id, r), f = l / T; t.bar.style.width = `${f * 100}%`; const md: Mood = f > 0.66 ? 'feliz' : f > 0.4 ? 'bien' : f > 0.25 ? 'triste' : 'enfado'; if (t.mood !== md) { t.mood = md; const x = t.fc.getContext('2d')!; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, 132, 132); x.scale(132 / 310, 132 / 310); x.translate(155, 168); drawHead(x, lookOf(t.look), ['#ff6f9f', '#4fb8ff', '#8a5bff', '#ffb02e'][id % 4], md); } t.el.classList.toggle('mid', f < 0.5); t.el.classList.toggle('late', f < 0.25); }
   }
   const put = (x: number, y: number, s: number, f: () => void, r = 0) => { g.save(); g.translate(x, y); if (r) g.rotate(r); g.scale(s, s); f(); g.restore(); };
   const ring = (x: number, y: number, r: number, f: number, col: string) => { g.lineCap = 'round'; g.lineWidth = 11; g.strokeStyle = '#12324a'; g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke(); g.lineWidth = 7; g.strokeStyle = col; g.beginPath(); g.arc(x, y, r, -1.57, -1.57 + 6.283 * clamp(f, 0.001, 1)); g.stroke(); };

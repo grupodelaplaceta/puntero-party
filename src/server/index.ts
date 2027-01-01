@@ -64,7 +64,7 @@ export async function createApp(port: number, useHttps = false) {
       if (!room) return cb({ error: 'No hay ninguna sala con ese código', gone: true });
       if (d.resume && !room.humans.some((p) => p.token === token)) return cb({ error: 'Tu plaza ya no está reservada', gone: true });
       if (room.phase !== 'lobby' && !room.humans.some((p) => p.token === token)) return cb({ error: 'Hay una partida en marcha. Espera a que termine.' });
-      const me = room.add(socket, token, cleanName(d.name), d.color, !!d.screen);
+      const me = room.add(socket, token, cleanName(d.name), d.color, !!d.screen, d.look);
       if (!me) return cb({ error: 'La sala está completa (8 jugadores)' });
       joined = true;
       room.bind(socket, me);
@@ -76,7 +76,7 @@ export async function createApp(port: number, useHttps = false) {
       const room = rooms.get(String(d?.code ?? '').toUpperCase()), p = room?.pair(socket, String(d?.key ?? ''));
       if (!p) return cb({ error: 'Este código de mando ya no vale. Escanea el que sale ahora en el ordenador.' });
       joined = true;
-      cb({ name: p.name, color: p.color, code: room!.code });
+      cb({ name: p.name, color: p.color, look: p.look, code: room!.code });
     });
   });
 

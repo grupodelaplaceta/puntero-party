@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { scale } from './stage.ts';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 
 /** Todo el arte es procedural: geometría facetada con color por vértice, una sola llamada de dibujo por objeto. */
 export const col = new T.Color();
@@ -24,8 +24,8 @@ export const cyl = (a: number, b: number, h: number, c: string, p: P3, r?: P3, n
 
 export const ball = (r: number, c: string, p: P3, s: P3 = [1, 1, 1], d = 1, sh = 0.03) => paint(at(new T.IcosahedronGeometry(r, d), p, [0, 0, 0], s), c, sh);
 export const cone = (r: number, h: number, c: string, p: P3, rot?: P3, n = 7, sh = 0.06) => paint(at(new T.ConeGeometry(r, h, n), p, rot), c, sh);
-/** Une piezas pintadas en una sola geometría facetada. */
-export const join = (l: T.BufferGeometry[]) => mergeGeometries(l.map((p) => { p.deleteAttribute('normal'); return p; }))!;
+/** Une piezas pintadas. Las curvas quedan lisas y las esquinas, marcadas: aspecto de juguete. */
+export const join = (l: T.BufferGeometry[]) => toCreasedNormals(mergeGeometries(l.map((p) => { p.deleteAttribute('normal'); return p; }))!, 0.95);
 
 interface Part { x: number; y: number; z: number; vx: number; vy: number; vz: number; life: number; max: number; s: number; grow: number; g: number; c: T.Color }
 const M = new T.Matrix4(), Q = new T.Quaternion(), V = new T.Vector3(), S = new T.Vector3();

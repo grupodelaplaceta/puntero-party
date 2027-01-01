@@ -38,6 +38,8 @@ export interface PlayerInfo {
   id: string;
   name: string;
   color: string;
+  /** Número del que sale su muñeco (cara, pelo, gafas…). */
+  look: number;
   team: 0 | 1;
   bot: boolean;
   connected: boolean;

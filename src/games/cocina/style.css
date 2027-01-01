@@ -28,3 +28,5 @@
   :root[data-port='1'] .ck-need canvas { width: 23px; height: 23px; } :root[data-port='1'] .ck-ticket b { font-size: 13px; }
   :root[data-port='1'] .ck .pad.big, :root[data-port='1'] .deck.ck .pad.big { left: var(--sl); right: var(--sr); width: auto; height: 72px; margin: 0; border-radius: 24px; bottom: calc(var(--sb) + 56px); }
 }
+.ck-ticket { position: relative; } .ck-ticket .ck-face { position: absolute; right: -3px; top: -11px; width: 48px; height: 48px; } .ck-ticket.late .ck-face { animation: ck-shake .12s infinite; } .ck-ticket b { padding-right: 40px; white-space: normal !important; }
+@container stage (max-height: 640px) and (max-aspect-ratio: 1/1) { .ck-ticket .ck-face { width: 36px; height: 36px; top: -9px; } .ck-ticket { grid-template-columns: 1fr !important; } .ck-ticket u { grid-column: 1 !important; } .ck-ticket b { padding-right: 28px; } .ck-need { margin: -2px 0; } }

@@ -31,6 +31,7 @@ En ordenador, `http://localhost:3000/?sim=1` (con `npm start`) simula el mando c
 | Vóley en la Placeta | 3D por equipos, de 1 contra 1 a 4 contra 4 |
 | Tren de Hojalata | Disparos en 3D. Todos contra todos, equipos, cooperativo |
 | Ordenador | Hace de pantalla y el móvil de su dueño, de mando. Los demás siguen en su móvil, en la misma sala |
+| Muñecos | Cada persona tiene el suyo, con gestos según la jugada; «Otra cara» lo cambia. Diseño propio, en `src/client/avatar*.ts` |
 | Menús | Se manejan con el puntero, con el dedo o con el ratón |
 | Sonido | Sintetizado: efectos con posición y eco, ambiente por escenario y música propia de cada juego |
 | Modos | Rápida, campeonato, los cuatro tipos de reglas y personalizada |

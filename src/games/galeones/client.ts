@@ -2,13 +2,14 @@ import * as T from 'three';
 import { clamp, dist, lerp, lerpAngle, wrapAngle } from '../../shared/util.ts';
 import { TEAM_COLORS } from '../../shared/types.ts';
 import { h, mmss, padButton, SnapBuffer, type ClientCtx, type ClientGame } from '../../client/kit.ts';
+import { inkGeometry, inkMaterial, makeDoll, type Doll } from '../../client/avatar3d.ts';
 import { AutoQuality } from '../../client/lowpoly.ts';
 import { barrelGeometry, chestGeometry, crateGeometry, flagGeometry, islandGeometry, sailGeometry, shipGeometry } from './models.ts';
 import { makeSea, makeSky, SKY, SUN, wave } from './sea.ts';
 import { F, flight, HP, MAPS, POWERS, R, RANGE, RELOAD, type ShipRow, type Snap } from './world.ts';
 import './style.css';
 
-interface View { id: string; g: T.Group; sails: T.Mesh; flag: T.Mesh; shield: T.Mesh; label: HTMLElement; hp: HTMLElement; wake: T.Mesh; trail: number[]; trailT: number; x: number; z: number; h: number; v: number; sink: number; hit: number; smoke: number; flags: number; roll: number }
+interface View { cap: Doll; id: string; g: T.Group; sails: T.Mesh; flag: T.Mesh; shield: T.Mesh; label: HTMLElement; hp: HTMLElement; wake: T.Mesh; trail: number[]; trailT: number; x: number; z: number; h: number; v: number; sink: number; hit: number; cheer: number; smoke: number; flags: number; roll: number }
 interface Part { x: number; y: number; z: number; vx: number; vy: number; vz: number; life: number; max: number; s: number; grow: number; g: number; c: T.Color }
 interface Ball { x0: number; z0: number; x1: number; z1: number; t: number; T: number }
 
@@ -45,8 +46,9 @@ export default function create(): ClientGame {
     const old = ships.get(id); if (old) return old;
     const p = c.player(id), color = p?.color ?? '#fff', g = new T.Group();
     const hullC = c.round.ruleset === 'teams' && p ? TEAM_COLORS[p.team] : color;
-    g.add(new T.Mesh(keep(shipGeometry(hullC)), wood));
+    const hg = keep(shipGeometry(hullC)); g.add(new T.Mesh(hg, wood)); if (!c.lowQuality || id === c.meId) g.add(new T.Mesh(keep(inkGeometry(hg)), line));
     const sails = new T.Mesh(keep(sailGeometry(hullC)), cloth), flag = new T.Mesh(keep(flagGeometry(color)), cloth); g.add(sails, flag);
+    const cap = makeDoll(p?.look ?? 0, color, color, !c.lowQuality); cap.g.position.set(0, 2.55, -3.3); cap.g.scale.setScalar(1.5); g.add(cap.g); junk.push(cap); cap.arms.forEach((a, i) => { a.rotation.x = -1.2; a.rotation.z = i ? -0.15 : 0.15; });
     const shield = new T.Mesh(keep(new T.IcosahedronGeometry(6.6, 1)), keep(new T.MeshBasicMaterial({ color: '#8ff5ff', transparent: true, opacity: 0.2, depthWrite: false, wireframe: false })));
     shield.add(new T.Mesh(shield.geometry, keep(new T.MeshBasicMaterial({ color: '#d5fcff', wireframe: true, transparent: true, opacity: 0.35 })))); shield.position.y = 2; shield.scale.y = 0.8; g.add(shield);
     scene.add(g);
@@ -56,7 +58,7 @@ export default function create(): ClientGame {
     wake.frustumCulled = false; scene.add(wake);
     const label = h('div', 'gl-tag', '', ui.tags); h('b', '', p?.name ?? '', label).style.background = hullC; const bar = h('i', '', '', label), hp = h('u', '', '', bar);
     if (id === c.meId) label.style.display = 'none';
-    const v: View = { id, g, sails, flag, shield, label, hp, wake, trail: [], trailT: 0, x: 0, z: 0, h: 0, v: 0, sink: 0, hit: 0, smoke: 0, flags: 0, roll: 0 };
+    const v: View = { cap, id, g, sails, flag, shield, label, hp, wake, trail: [], trailT: 0, x: 0, z: 0, h: 0, v: 0, sink: 0, hit: 0, cheer: 0, smoke: 0, flags: 0, roll: 0 };
     ships.set(id, v); return v;
   }
 
@@ -110,7 +112,7 @@ export default function create(): ClientGame {
     lastGold = me[7];
   }
 
-  let stormT = 0;
+  let stormT = 0; const line = keep(inkMaterial(0.055));
   return {
     ambience: 'mar',
     music: { bpm: 138, root: 146.8, snare: [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0], bass: [1, 0, 0, 8, 0, 0, 1, 0, 0, 8, 0, 0, 11, 0, 0, 6, 0, 0, 11, 0, 0, 6, 0, 0], lead: [13, 0, 13, 15, 0, 16, 18, 0, 0, 16, 0, 0, 15, 0, 11, 15, 0, 18, 16, 0, 15, 0, 0, 0], kick: [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0], hat: [0, 0, 0, 1, 0, 1], wave: 'triangle' },
@@ -164,11 +166,11 @@ export default function create(): ClientGame {
         }
       } else if (type === 'sink') {
         const v = ships.get(d.id), n = (i: string) => (i === me ? 'Tú' : c.player(i)?.name ?? '');
-        if (v) v.sink = 0.001;
+        if (v) v.sink = 0.001; const w = ships.get(d.by); if (w) w.cheer = 1.8;
         spark(26, d.x, 2, d.z, { c: ['#ffb02e', '#ff6b3d', '#ffe98a', '#5b2b2f'], v: 13, up: 14, s: 0.9, life: 1.2 }); spark(12, d.x, 3, d.z, { c: ['#6b4358', '#8a5a66'], v: 4, up: 4, s: 1.6, life: 1.8, g: -2, grow: 1.5 });
         hear('boom', d.x, d.z, 120); if (d.id === me) { deadT = now; c.sfx('lose'); c.buzz([120, 60, 200]); }
         say(d.by ? `${n(d.by)} ${d.by === me ? 'hundes' : 'hunde'} a ${d.id === me ? 'ti' : n(d.id)}` : `${n(d.id)} ${d.id === me ? 'te hundes' : 'se hunde'}`, d.by === me ? 'good' : d.id === me ? 'bad' : '');
-      } else if (type === 'gold') { spark(8, d.x, 1.5, d.z, { c: ['#ffd23e', '#fff0a8'], v: 4, up: 9, s: 0.3, life: 0.7 }); if (d.id === me) { c.sfx('coin'); c.buzz(20); } }
+      } else if (type === 'gold') { const g = ships.get(d.id); if (g) g.cheer = 0.9; spark(8, d.x, 1.5, d.z, { c: ['#ffd23e', '#fff0a8'], v: 4, up: 9, s: 0.3, life: 0.7 }); if (d.id === me) { c.sfx('coin'); c.buzz(20); } }
       else if (type === 'crate' && d.id === me) { c.sfx('power'); pop(POWERS[d.p as number], 'hit'); }
       else if (type === 'power' && d.id === me) { c.sfx('power'); c.buzz(40); }
       else if (type === 'blast') { spark(24, d.x, 1, d.z, { c: ['#ffb02e', '#ff6b3d', '#fffaf0'], v: 12, up: 15, s: 1, life: 1 }); hear('boom', d.x, d.z, 120); if (near(d.x, d.z) < 9) { shake = 1.4; c.buzz(160); } }
@@ -186,7 +188,7 @@ export default function create(): ClientGame {
         v.x = lerp(a[1], b[1], k); v.z = lerp(a[2], b[2], k); const nh = jump ? b[3] : lerpAngle(a[3], b[3], k);
         v.roll = lerp(v.roll, clamp(wrapAngle(nh - v.h) / Math.max(dt, 0.008), -1.3, 1.3) * 0.16, Math.min(1, dt * 4)); v.h = nh; v.v = b[4]; v.flags = b[6];
         const gone = !!(b[6] & (F.dead | F.out)); if (!gone) v.sink = 0; else v.sink += dt;
-        v.hit = Math.max(0, v.hit - dt * 3);
+        v.hit = Math.max(0, v.hit - dt * 3); v.cheer = Math.max(0, v.cheer - dt); v.cap.mood(gone ? 'susto' : v.hit > 0 ? 'susto' : v.cheer > 0 ? 'feliz' : b[5] < 35 ? 'triste' : 'bien'); v.cap.update(dt); v.cap.g.rotation.y = v.id === c.meId ? 0 : Math.sin(t * 0.7 + v.x) * 0.3; v.cap.head.rotation.z = -v.roll * 1.6; v.cap.arms[1].rotation.x = v.cheer > 0 ? -2.9 + Math.sin(t * 15) * 0.3 : -1.2; v.cap.g.position.y = 2.55 + (v.cheer > 0 ? Math.abs(Math.sin(t * 11)) * 0.5 : 0);
         const y = wave(v.x, v.z, t), f = wave(v.x + Math.sin(v.h) * 4, v.z + Math.cos(v.h) * 4, t), r = wave(v.x + Math.cos(v.h) * 2, v.z - Math.sin(v.h) * 2, t);
         v.g.visible = !gone || v.sink < 2.6; v.g.position.set(v.x, y * 0.8 - v.sink * 2.6, v.z); v.g.rotation.set((y - f) * 0.22 - v.sink * 0.45, v.h, (r - y) * 0.3 + v.roll + v.hit * Math.sin(t * 40) * 0.08 + v.sink * 0.3, 'YXZ');
         const up = b[6] & F.sail && !gone ? 1 : 0.22; v.sails.scale.y = lerp(v.sails.scale.y, up, Math.min(1, dt * 5)); v.sails.position.y = (1 - v.sails.scale.y) * 7.2;

@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { COLORS } from '../../shared/types.ts';
+import { sfx } from '../audio.ts';
+import { Face } from '../Face.tsx';
 import { enter } from '../net.ts';
 import { prefs, setPrefs } from '../prefs.ts';
 import { SCREEN } from '../role.ts';
@@ -11,14 +13,19 @@ export const Swatches = (p: { value: string; taken?: string[]; onPick(c: string)
   </div>
 );
 
+/** Tu muñeco: cada toque saca otra cara. */
+export function FacePick({ look, color, onPick }: { look: number; color: string; onPick(n: number): void }) {
+  return <button type="button" className="pickface" aria-label="Cambiar de cara" onClick={() => { sfx('grab'); onPick(Math.floor(Math.random() * 9999)); }}><Face key={look} look={look} color={color} mood="feliz" size={92} /><span>Otra cara</span></button>;
+}
+
 export function Home() {
   const invited = (new URLSearchParams(location.search).get('sala') ?? '').toUpperCase().slice(0, 4);
-  const [name, setName] = useState(prefs.name), [color, setColor] = useState(prefs.color), [code, setCode] = useState(invited);
+  const [name, setName] = useState(prefs.name), [color, setColor] = useState(prefs.color), [look, setLook] = useState(prefs.look), [code, setCode] = useState(invited);
   const [err, setErr] = useState(''), [busy, setBusy] = useState(false);
   const go = async (create: boolean) => {
     if (!name.trim()) return setErr('Ponte un nombre para que te reconozcan');
     if (!create && code.trim().length !== 4) return setErr('El código tiene 4 letras');
-    setBusy(true); setErr(''); setPrefs({ name: name.trim(), color });
+    setBusy(true); setErr(''); setPrefs({ name: name.trim(), color, look });
     const e = await enter(create ? { create } : { code }); setBusy(false);
     if (e) setErr(e);
   };
@@ -35,7 +42,8 @@ export function Home() {
         <p className="lead">{SCREEN ? 'Este ordenador será tu pantalla y tu móvil, el mando. Los demás pueden jugar en su móvil o en otro ordenador.' : 'Mueve el móvil, mueve el puntero. Juegos de fiesta para hasta 8, cada uno en su pantalla.'}</p>
       </div>
       <div className="go">
-        <label className="field"><span>Tu nombre</span><input value={name} maxLength={14} onChange={(e) => setName(e.target.value)} placeholder="Cómo te llaman" autoComplete="nickname" enterKeyHint="done" /></label>
+        <div className="me"><FacePick look={look} color={color} onPick={setLook} />
+        <label className="field"><span>Tu nombre</span><input value={name} maxLength={14} onChange={(e) => setName(e.target.value)} placeholder="Cómo te llaman" autoComplete="nickname" enterKeyHint="done" /></label></div>
         <div className="field"><span>Tu color</span><Swatches value={color} onPick={setColor} /></div>
         {err && <div className="err" role="alert">{err}</div>}
         {invited ? join : <Btn cls="hot" disabled={busy} onClick={() => go(true)}>Crear sala</Btn>}
