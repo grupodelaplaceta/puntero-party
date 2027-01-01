@@ -8,6 +8,7 @@ import { Art, Btn, Icon, IconBtn, Stepper } from '../ui.tsx';
 import { Face } from '../Face.tsx';
 import { FacePick, Swatches } from './Home.tsx';
 import { gyro } from '../gyro.ts';
+import { album, VECINOS } from '../album.ts';
 import { sfx } from '../audio.ts';
 import { SCREEN } from '../role.ts';
 
@@ -17,7 +18,7 @@ const MODE_HINT: Record<ModeId, string> = {
 };
 const DIFF: [1 | 2 | 3, string][] = [[1, 'Suave'], [2, 'Normal'], [3, 'Dura']];
 
-export function Lobby({ room, onCalibrate, onSettings }: { room: RoomState; onCalibrate(): void; onSettings(): void }) {
+export function Lobby({ room, onCalibrate, onSettings, onAlbum }: { onAlbum(): void; room: RoomState; onCalibrate(): void; onSettings(): void }) {
   const me = room.players.find((p) => p.id === net.me) ?? room.players[0], host = room.hostId === net.me, s = room.settings;
   const [qr, setQr] = useState(''), [big, setBig] = useState(false), [edit, setEdit] = useState(false);
   const seats = useRef<HTMLDivElement>(null);
@@ -76,6 +77,8 @@ export function Lobby({ room, onCalibrate, onSettings }: { room: RoomState; onCa
           <button type="button" role="radio" aria-checked={!s.gameId} disabled={!host} className="gcard any" style={{ opacity: 1 }} onClick={() => { sfx('tap'); set({ gameId: null }); }}><h3>Al azar</h3><p>Que decida la sala</p></button>
         </div>
       </section>}
+
+      <button type="button" className="albumbtn" onClick={() => { sfx('tap'); onAlbum(); }}><span>{VECINOS.slice(0, 5).map((v) => <Face key={v.id} look={v.look} color="#ffb800" size={44} mood="feliz" cls={album.got.includes(v.id) ? '' : 'dark'} />)}</span><strong>Álbum de vecinos</strong><b>{album.got.length}/{VECINOS.length}</b></button>
 
       <section className="opts">
         {s.mode === 'championship' && host && <Stepper label="Pruebas" values={[2, 3, 4, 5, 6, 7, 8].map((n) => [n, String(n)])} value={s.rounds} onChange={(rounds) => set({ rounds })} />}

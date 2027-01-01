@@ -185,5 +185,5 @@ export const MENU: Song = {
 /** En ordenador, la vibración viaja al móvil que hace de mando. */
 let far: ((p: number | number[]) => void) | null = null;
 export const sendBuzz = (f: typeof far) => { far = f; };
-export const buzz = (p: number | number[]) => { if (far) far(p); else if (prefs.buzz) navigator.vibrate?.(p); };
+export const buzz = (p: number | number[]) => { if (far) far(p); else if (prefs.buzz && navigator.userActivation?.hasBeenActive !== false) navigator.vibrate?.(p); };
 document.addEventListener('visibilitychange', () => { if (!ac) return; document.hidden ? ac.suspend() : ac.resume().catch(() => {}); });

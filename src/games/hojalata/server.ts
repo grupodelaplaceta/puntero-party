@@ -98,7 +98,7 @@ class Hojalata implements ServerGame {
   }
   isOver() { return this.coop && this.hp <= 0; }
   finish(): GameResult {
-    const rows = rank(this.guns.map((g) => ({ id: g.p.id, score: g.pts, detail: `${g.shots ? Math.round((g.good / g.shots) * 100) : 0} % de puntería, racha ${g.best}` }))), sum = (t: number) => this.guns.filter((g) => g.p.team === t).reduce((a, g) => a + g.pts, 0);
+    const rows = rank(this.guns.map((g) => ({ id: g.p.id, score: g.pts, detail: `${g.shots ? Math.round((g.good / g.shots) * 100) : 0} %, racha ${g.best}` }))), sum = (t: number) => this.guns.filter((g) => g.p.team === t).reduce((a, g) => a + g.pts, 0);
     const name = (id: string) => this.guns.find((g) => g.p.id === id)!.p.name;
     if (this.coop) { const total = this.guns.reduce((a, g) => a + g.pts, 0), stars = (this.hp <= 0 ? 0 : 1 + this.goals.slice(1).filter((v) => total >= v).length) as 0 | 1 | 2 | 3; return { won: stars > 0, stars, headline: this.hp <= 0 ? 'El tren no llega' : stars === 3 ? 'Ni un tornillo en pie' : 'El tren llega a la estación', ranking: rows }; }
     if (this.c.ruleset === 'teams') { const t: [number, number] = [sum(0), sum(1)]; for (const r of rows) { const k = this.guns.find((g) => g.p.id === r.id)!.p.team; r.place = t[k] >= t[1 - k] ? 1 : 2; } rows.sort((a, b) => a.place - b.place || b.score - a.score); return { headline: t[0] === t[1] ? 'Empate en las vías' : `Gana ${t[0] > t[1] ? 'Coral' : 'Turquesa'}`, teamScores: t, ranking: rows }; }

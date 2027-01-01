@@ -2,7 +2,11 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
 import './app.css';
 import { Bloom, useBloom } from './Bloom.tsx';
-import { MENU, playMusic, unlockAudio } from './audio.ts';
+import { buzz, MENU, playMusic, sfx, unlockAudio } from './audio.ts';
+import { onUnlock, type Vecino } from './album.ts';
+import { Face } from './Face.tsx';
+import { setPrefs } from './prefs.ts';
+import { Album } from './screens/Album.tsx';
 import { gyro } from './gyro.ts';
 import { getVersion, net, socket, subscribe } from './net.ts';
 import './stage.ts';
@@ -19,7 +23,9 @@ import { SettingsSheet } from './screens/SettingsSheet.tsx';
 
 function App() {
   useSyncExternalStore(subscribe, getVersion);
-  const room = net.room, [calib, setCalib] = useState(false), [sheet, setSheet] = useState(false), [mouse, setMouse] = useState(false);
+  const room = net.room, [calib, setCalib] = useState(false), [sheet, setSheet] = useState(false), [mouse, setMouse] = useState(false), [book, setBook] = useState(false), [fresh, setFresh] = useState<Vecino[]>([]);
+  useEffect(() => onUnlock((v) => { setFresh((l) => [...l, v]); sfx('star'); buzz([30, 40, 60]); }), []);
+  useEffect(() => { if (!fresh.length) return; const t = setTimeout(() => setFresh((l) => l.slice(1)), 3200); return () => clearTimeout(t); }, [fresh]);
   const inMatch = !!room && room.phase !== 'lobby';
   const now = !room ? 'inicio' : !inMatch ? (calib ? 'calibrar' : 'sala') : room.phase === 'results' ? `resultado${room.round?.index}` : room.phase === 'final' ? 'podio' : `juego${room.round?.index}`;
   const { scene, data, cover } = useBloom(now, room), game = scene.startsWith('juego');
@@ -43,11 +49,13 @@ function App() {
   return (
     <div className="stage">
       <div className="sky" />
-      {!data ? <Home /> : scene === 'sala' ? <Lobby room={data} onSettings={() => setSheet(true)} onCalibrate={() => (SCREEN && !armed ? setMouse(false) : setCalib(true))} /> : scene === 'calibrar' ? <Calibrate onDone={() => setCalib(false)} /> : <Match room={data} onSettings={() => setSheet(true)} />}
+      {!data ? <Home /> : scene === 'sala' ? <Lobby room={data} onSettings={() => setSheet(true)} onAlbum={() => setBook(true)} onCalibrate={() => (SCREEN && !armed ? setMouse(false) : setCalib(true))} /> : scene === 'calibrar' ? <Calibrate onDone={() => setCalib(false)} /> : <Match room={data} onSettings={() => setSheet(true)} />}
       {!data && <div className="corner"><IconBtn icon={Icon.gear} label="Ajustes" onClick={() => setSheet(true)} /></div>}
       {sheet && <SettingsSheet onClose={() => setSheet(false)} onRecalibrate={room && !inMatch ? () => { setSheet(false); setCalib(true); } : undefined} />}
       {SCREEN && data && !armed && !(mouse && scene === 'sala') && <Pair paired={!!mine?.pad} onSkip={scene === 'sala' ? () => setMouse(true) : undefined} />}
       {data && armed && gyro.calibrated && (!game || sheet) && scene !== 'calibrar' && <PointerUI color={mine.color} />}
+      {book && !inMatch && <Album onClose={() => setBook(false)} onUse={(look) => { setPrefs({ look }); socket.emit('profile', { look }); sfx('lock'); }} />}
+      {fresh[0] && <div className="newvec" role="status" key={fresh[0].id}><i className="ros" /><Face look={fresh[0].look} color="#ffb800" size={54} mood="feliz" /><div><small>Nuevo vecino</small><strong>{fresh[0].name}</strong></div></div>}
       <Bloom cover={cover} />
       {net.notice && <div className="toast" role="status">{net.notice}</div>}
       {!net.online && <div className="offline" role="status">Sin conexión. Reintentando…</div>}
