@@ -31,6 +31,8 @@ export interface ClientCtx {
 }
 export interface ClientGame {
   music?: Song;
+  /** Canción para el tráiler cuando el juego lleva la suya en directo. */
+  theme?: Song;
   ambience?: Ambience;
   init(ctx: ClientCtx): void | Promise<void>;
   /** Recibe el estado del servidor (20 Hz). */

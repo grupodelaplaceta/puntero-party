@@ -49,6 +49,12 @@ const FX = {
   // interfaz
   tap: () => { tone(620, 880, 0.06, 'triangle', 0.25); hiss(4200, 0.02, 0.1, 'highpass'); },
   back: () => tone(520, 300, 0.09, 'triangle', 0.22),
+  switch: () => { tone(1500, 900, 0.03, 'square', 0.12); tone(260, 240, 0.05, 'triangle', 0.3, 0.02); },
+  siren: () => { for (let i = 0; i < 4; i++) tone(i % 2 ? 660 : 880, i % 2 ? 660 : 880, 0.24, 'triangle', 0.16, i * 0.25); },
+  woof: () => { for (const t of [0, 0.15]) { tone(420, 150, 0.1, 'sawtooth', 0.2, t); hiss(900, 0.08, 0.16, 'bandpass', t, 400); } },
+  cluck: () => { for (const [t, f] of [[0, 620], [0.08, 700], [0.16, 1100]]) tone(f, f * 1.5, 0.07, 'sawtooth', 0.13, t); },
+  quack: () => { for (const t of [0, 0.13]) { tone(520, 300, 0.1, 'sawtooth', 0.17, t); tone(1040, 620, 0.08, 'square', 0.05, t); } },
+  skid: () => hiss(2600, 0.35, 0.2, 'bandpass', 0, 1500, out, 7),
   toggle: () => { tone(740, 740, 0.04, 'triangle', 0.22); tone(1100, 1100, 0.06, 'triangle', 0.18, 0.04); },
   join: () => notes([523, 784], 0.08, 0.2, 'triangle', 0.25), leave: () => notes([523, 349], 0.08, 0.2, 'triangle', 0.2),
   lock: () => notes([660, 990], 0.08, 0.14, 'triangle', 0.3),
@@ -177,6 +183,12 @@ export function playMusic(s: Song | null) {
       step++; nextAt += len;
     }
   }, 60);
+}
+/** Nota suelta con hora exacta: la usan los juegos que llevan su propia música. `at` = segundos desde ahora. */
+export function note(semi: number, root: number, dur: number, at = 0, kind: 'bajo' | 'melodia' | 'bombo' | 'caja' | 'plato' | 'coro' = 'melodia', vol = 1) {
+  if (ac?.state !== 'running') return; const f = root * 2 ** ((semi - 1) / 12), t = Math.max(0, at), m = musBus.gain.value > 0.001 ? musBus : sfxBus;
+  if (kind === 'bajo') tone(f / 2, f / 2, dur, 'triangle', 0.6 * vol, t, m); else if (kind === 'coro') tone(f, f, dur, 'sawtooth', 0.06 * vol, t, m); else if (kind === 'bombo') tone(130, 42, 0.13, 'sine', 0.8 * vol, t, m); else if (kind === 'caja') { hiss(1900, 0.1, 0.36 * vol, 'bandpass', t, 1300, m); } else if (kind === 'plato') hiss(7000, 0.04, 0.16 * vol, 'highpass', t, 7000, m);
+  else { tone(f * 2, f * 2, dur, 'sawtooth', 0.15 * vol, t, sfxBus); tone(f * 2.006, f * 2.006, dur, 'square', 0.08 * vol, t, sfxBus); }
 }
 export const MENU: Song = {
   bpm: 112, root: 130.8, wave: 'triangle', bass: [1, 0, 0, 1, 0, 0, 1, 0, 10, 0, 0, 10, 0, 0, 10, 0, 6, 0, 0, 6, 0, 0, 6, 0, 8, 0, 0, 8, 0, 0, 12, 0], chords: [[5, 8, 13], [5, 10, 13], [6, 10, 13], [3, 8, 12]],

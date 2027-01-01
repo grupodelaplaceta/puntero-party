@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { buzz, sfx } from './audio.ts';
+import { handUrl } from './hands.ts';
 import { gyro } from './gyro.ts';
 import { SCREEN } from './role.ts';
 
@@ -30,7 +31,7 @@ export function PointerUI({ color }: { color: string }) {
     return () => { cancelAnimationFrame(raf); ui.on = false; hov?.classList.remove('hov'); };
   }, []);
   return (<>
-    <div className="cursor" ref={cur} style={{ ['--c' as string]: color }} aria-hidden><i className="ros" /><b /></div>
+    <div className="cursor" ref={cur} aria-hidden><i className="ros" /><img src={handUrl(color, 'punta')} alt="" draggable={false} /></div>
     {!SCREEN && <button type="button" className="press" aria-label="Pulsar lo que señalas" onPointerDown={(e) => { e.preventDefault(); ui.press(); }}><i className="ros" /><span>Pulsar</span></button>}
   </>);
 }

@@ -49,3 +49,8 @@ Define `--deck` con el color de fondo del mando en tu CSS: el móvil que hace de
 ## Comprobar
 
 Simula partidas de bots llamando a `update` en un bucle, como en `tests/server.test.ts`: así se ajustan duración y dificultad en segundos. Cocina comparte `kitchen.ts` entre servidor y móvil para que el botón anuncie exactamente lo que va a pasar.
+
+
+## Atajo para juegos 2D
+
+`src/shared/party.ts` (servidor: jugadores, mira, equipos, corazones, estrellas, bots) y `flat()` en `src/client/flat.ts` (móvil: cámara 800×450, botones, marcador, partículas, carteles y manos de colores). Solo hay que escribir las reglas y el dibujo; `src/games/croqueta` es el ejemplo más corto. Las manos están en `src/client/hands.ts`.

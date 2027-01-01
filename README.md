@@ -33,7 +33,8 @@ En ordenador, `http://localhost:3000/?sim=1` (con `npm start`) simula el mando c
 | Ordenador | Hace de pantalla y el móvil de su dueño, de mando. Los demás siguen en su móvil, en la misma sala |
 | Muñecos | Cada persona tiene el suyo, con gestos según la jugada; «Otra cara» lo cambia. Diseño propio, en `src/client/avatar*.ts` |
 | Galería | Miniaturas y tráilers grabados de partidas de bots (`tools/trailers.mts`) |
-| Puks | Moneda **de prueba**: se ganan jugando o con packs gratuitos y desbloquean juegos. Basta con que el juego lo tenga el anfitrión |
+| Puks | Moneda **de prueba**: se ganan jugando o con compras **simuladas** (euros con IVA, Placeta Tap o Banco de La Placeta, máximo 3 compras con Placetas a la semana). Juegos sueltos o en paquetes. Basta con que el juego lo tenga el anfitrión |
+| Puntero Hero | Tres canciones propias y seis de dominio público con nombre parodia. No se admiten melodías con derechos, ni retocadas |
 | Álbum | 32 vecinos que se consiguen con manías concretas y unas estadísticas con demasiados decimales. Se guarda en cada aparato |
 | Menús | Se manejan con el puntero, con el dedo o con el ratón |
 | Sonido | Sintetizado: efectos con posición y eco, ambiente por escenario y música propia de cada juego |
@@ -46,6 +47,8 @@ Pendiente: El Templo Perdido, Turbo Circuit, El Gran Desafío y Operación Museo
 Abre la misma dirección en el ordenador, crea una sala o entra en una y escanea con el móvil el QR de **mando** que aparece. Ese código es personal. El de invitar a los demás está en la sala.
 
 ## Puks: antes de cobrar de verdad
+
+**Placetas:** las condiciones del Banco dicen que la Pz no se puede comprar ni canjear por euros y que no tiene valor económico. Si un mismo pack se vende en euros y en Pz, hay que revisar antes esas condiciones. La tienda enseña dos precios sueltos, nunca un cambio de moneda.
 
 Ahora la cartera vive en cada aparato (`src/client/puks.ts`) y el servidor se fía de los juegos que dice tener el anfitrión. Sirve para probar, no para vender: cualquiera puede editarla y se pierde al borrar los datos del navegador. Para aceptar dinero, Placetas o descuentos de Placeta Joven hacen falta cuentas, saldo guardado en el servidor y confirmación del pago allí. `PAYMENTS` y `purchase()` son el punto de entrada previsto.
 

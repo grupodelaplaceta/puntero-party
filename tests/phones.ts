@@ -1,3 +1,4 @@
+import { readdirSync } from 'node:fs';
 import { chromium, type Browser, type CDPSession, type Page } from 'playwright';
 
 /** Móviles emulados con sensores de verdad para el navegador (eventos deviceorientation vía CDP, no llamadas internas). */
@@ -5,7 +6,7 @@ export async function launch(): Promise<Browser> {
   return chromium.launch({ executablePath: process.env.CHROME, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
 }
 /** Cartera con todos los juegos, para no depender de la tienda en las pruebas. */
-export const OWNED = `if (!localStorage.getItem('puntero-party-puks')) localStorage.setItem('puntero-party-puks', JSON.stringify({ puks: 200, owned: ['voley', 'hojalata'], day: '' }))`;
+export const OWNED = `if (!localStorage.getItem('puntero-party-puks')) localStorage.setItem('puntero-party-puks', JSON.stringify({ puks: 200, owned: ${JSON.stringify(readdirSync(new URL('../src/games', import.meta.url)))}, day: '' }))`;
 export class Phone {
   errors: string[] = [];
   /** Giro físico actual en grados: derecha, arriba, volante. */

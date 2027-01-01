@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { buzz, sfx } from '../audio.ts';
+import { drawHand } from '../hands.ts';
 import { gyro, type GyroError } from '../gyro.ts';
 import { net, socket } from '../net.ts';
 import { goFullscreen, scale, viewSize } from '../stage.ts';
@@ -33,14 +34,13 @@ export function Calibrate({ onDone }: { onDone(): void }) {
       if (n < GOALS) { const s = 1 + Math.sin(t / 220) * 0.05; circle(gx, gy, 42 * s, '#ffffff'); circle(gx, gy, 29 * s, '#ff4b3e'); circle(gx, gy, 15 * s, '#ffffff'); if (hold > 0) { g.strokeStyle = '#e6ff3a'; g.lineWidth = 9; g.beginPath(); g.arc(gx, gy, 52, -1.57, -1.57 + Math.min(1, hold / 0.35) * 6.28); g.stroke(); } }
       if (hold > 0.35 && n < GOALS) { n++; hold = 0; rings.push({ x: gx, y: gy, t: 0, c: '#e6ff3a' }); sfx('target', { pan: goal.x, rate: 1 + n * 0.06 }); buzz(25); setHits(n); const q = spots[n % spots.length]; goal = { x: q[0], y: q[1] }; }
       rings = rings.filter((r) => (r.t += dt) < 0.6); for (const r of rings) { g.strokeStyle = r.c; g.lineWidth = 14 * (1 - r.t / 0.6); g.beginPath(); g.arc(r.x, r.y, 40 + r.t * 190, 0, 7); g.stroke(); }
-      for (const [id, p] of others) { const q = net.room?.players.find((z) => z.id === id); if (!q) continue; p.x += (p.tx - p.x) * 0.35; p.y += (p.ty - p.y) * 0.35; const [a, b] = px(p.x, p.y); pointer(a, b, q.color, 0.75, 0, w, h); g.fillStyle = '#fff'; g.font = '650 13px "Bricolage Grotesque Variable"'; g.textAlign = 'center'; g.fillText(q.name, a, b + 32); }
+      for (const [id, p] of others) { const q = net.room?.players.find((z) => z.id === id); if (!q) continue; p.x += (p.tx - p.x) * 0.35; p.y += (p.ty - p.y) * 0.35; const [a, b] = px(p.x, p.y); pointer(a, b, q.color, 0.75, 0, w, h); g.fillStyle = '#fff'; g.font = '650 13px "Bricolage Grotesque Variable"'; g.textAlign = 'center'; g.fillText(q.name, a, b + 76); }
       pointer(x, y, net.room?.players.find((z) => z.id === net.me)?.color ?? '#fff', 1, o.roll, w, h);
     };
     const circle = (x: number, y: number, r: number, c: string) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
     const pointer = (x: number, y: number, c: string, s: number, roll: number, w: number, h: number) => {
       const a = Math.atan2(h * 1.15 - y, w / 2 - x); g.globalAlpha = 0.22 * s; g.fillStyle = c; g.beginPath(); g.moveTo(w / 2, h * 1.15); g.lineTo(x + Math.sin(a) * 18 * s, y - Math.cos(a) * 18 * s); g.lineTo(x - Math.sin(a) * 18 * s, y + Math.cos(a) * 18 * s); g.fill(); g.globalAlpha = 1;
-      circle(x, y, 20 * s, '#fff'); circle(x, y, 16 * s, c); circle(x, y, 6 * s, '#fff');
-      if (s === 1) { g.save(); g.translate(x, y); g.rotate(roll); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(-7, -25); g.lineTo(7, -25); g.lineTo(0, -35); g.fill(); g.restore(); }
+      drawHand(g, c, 'punta', x, y, 1.5 * s, roll);
     };
     raf = requestAnimationFrame(frame);
     return () => { cancelAnimationFrame(raf); socket.off('ptr', onPtr); };

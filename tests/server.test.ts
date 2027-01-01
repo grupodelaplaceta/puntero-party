@@ -78,10 +78,10 @@ test('salir a media partida: la partida sigue, el anfitrión cambia y se puede v
 });
 
 test('juegos de pago: basta con que los tenga el anfitrión', async () => {
-  const a = new Client(), b = new Client(); await a.enter({ create: true, owned: [] }); await b.enter({ code: a.state.code }); assert.deepEqual(a.state.unlocked.sort(), ['cocina', 'galeones']);
+  const a = new Client(), b = new Client(); await a.enter({ create: true, owned: [] }); await b.enter({ code: a.state.code }); assert.deepEqual(a.state.unlocked.sort(), ['cocina', 'croqueta', 'foto', 'galeones']);
   a.s.emit('settings', { gameId: 'voley' }); await new Promise((r) => setTimeout(r, 60)); assert.equal(a.state.settings.gameId, null);
   a.s.emit('owned', ['voley']); await a.until((r) => r.unlocked.includes('voley')); a.s.emit('settings', { gameId: 'voley' }); await b.until((r) => r.settings.gameId === 'voley');
-  a.s.emit('owned', 'basura'); await b.until((r) => r.settings.gameId === null && !r.unlocked.includes('voley')); a.s.disconnect(); await b.until((r) => r.hostId === b.id && r.unlocked.length === 4);
+  a.s.emit('owned', 'basura'); await b.until((r) => r.settings.gameId === null && !r.unlocked.includes('voley')); a.s.disconnect(); await b.until((r) => r.hostId === b.id && r.unlocked.length === 6);
 });
 
 test('el vídeo se sirve a trozos, como pide Safari', async () => {

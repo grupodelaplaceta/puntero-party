@@ -15,12 +15,17 @@ const { createApp } = await import('../src/server/index.ts');
 Object.assign(T, { introMin: 200, introMax: 9000, countdown: 200 });
 const clamp = (v: number) => Math.max(-1, Math.min(1, v)), wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+const man = (g: any): [number, number, number] => [clamp(g.men[0].x / 400 - 1), clamp(1 - g.men[0].y / 225), 0];
+const flat = (rules: string, bots: number, score: Record<string, number>, secs = 32, diff = 3) => ({ rules, bots, secs, from: 0, diff, score, aim: man });
 /** Qué se busca en cada juego: reglas, bots, segundos, punto de partida y peso de cada momento. */
 const PLAN: Record<string, { rules: string; bots: number; secs: number; from: number; diff: number; score: Record<string, number>; aim(g: any, t: number): [number, number, number] }> = {
   galeones: { rules: 'ffa', bots: 7, secs: 34, from: 0, diff: 3, score: { sink: 9, blast: 8, 'land.ship': 4, shot: 1 }, aim: (g, t) => { const s = g.ships[0], f = g.ships.slice(1).filter((o: any) => o.dead <= 0).sort((a: any, b: any) => Math.hypot(a.x - s.x, a.z - s.z) - Math.hypot(b.x - s.x, b.z - s.z))[0]; let d = Math.atan2(f.x - s.x, f.z - s.z) - s.h; d = Math.atan2(Math.sin(d), Math.cos(d)); return [clamp(-d * 0.45) * 0.8, -0.12 + Math.sin(t) * 0.08, 0]; } },
   voley: { rules: 'teams', bots: 5, secs: 34, from: 0, diff: 3, score: { 'hit.spike': 6, block: 9, point: 5, hit: 1 }, aim: (g) => { const m = g.men[0]; return [clamp(-m.x / 4.8), clamp((4.5 - Math.abs(m.z)) / 3.9), 0]; } },
   hojalata: { rules: 'coop', bots: 3, secs: 40, from: 74, diff: 3, score: { 'kill.4': 30, kill: 2, bomb: 9, dent: 1 }, aim: (g) => { const q = g.guns[0]; return [clamp(q.dx / (TAN * (W / H) * 0.97)), clamp(q.dy / (TAN * 0.94)), 0]; } },
   cocina: { rules: 'coop', bots: 4, secs: 44, from: 0, diff: 3, score: { served: 12, 'do.chop': 1.2, 'do.add': 2, 'do.lift': 3, 'do.plate': 3 }, aim: (g) => { const k = g.cooks[0]; return [(k.x / 800) * 2 - 1, 1 - (k.y / 450) * 2, 0]; } },
+  croqueta: flat('ffa', 5, { boom: 12, toss: 2 }), foto: flat('ffa', 5, { flash: 9, push: 2 }), tio: flat('ffa', 4, { caga: 14, got: 1.5, hit: 0.8, look: 4 }, 36), mcdona: flat('ffa', 3, { serve: 10, ok: 1, push: 2 }, 36),
+  monstruo: flat('ffa', 4, { burp: 20, eat: 3, bonk: 0.5 }, 40), hero: flat('ffa', 5, { star: 10, hit: 0.5 }, 40), trafico: flat('coop', 3, { crash: 14, 'pass.3': 8, pass: 1, halt: 3 }, 40), aviones: flat('ffa', 5, { down: 9, 'boom.3': 9, 'boom.2': 9, 'boom.1': 7, loop: 1 }),
+  reparto: flat('ffa', 4, { deliver: 5, steal: 6, bump: 1 }), ruta: flat('ffa', 4, { bonk: 3, crash: 6, turbo: 9, splat: 9 }),
 };
 
 async function shoot(id: string) {
@@ -28,12 +33,13 @@ async function shoot(id: string) {
   const b = await chromium.launch({ executablePath: process.env.CHROME, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const ctx = await b.newContext({ viewport: { width: W, height: id === 'cocina' ? 760 : H } }), born = real(), page = await ctx.newPage(), cdp = await ctx.newCDPSession(page);
   await page.addInitScript(`{ const S=${S}, n=performance.now.bind(performance), t=window.setTimeout.bind(window), r=window.requestAnimationFrame.bind(window); performance.now=()=>n()/S; window.setTimeout=(f,ms,...a)=>t(f,(ms||0)*S,...a); window.requestAnimationFrame=(f)=>r((x)=>f(x/S));
+    localStorage.setItem('puntero-party-puks', JSON.stringify({puks:0,owned:${JSON.stringify(Object.keys(PLAN))},day:''}));
     if(!localStorage.getItem('puntero-party')) localStorage.setItem('puntero-party', JSON.stringify({name:'Lola',color:'#ff6fb5',look:57,quality:'alta',sound:0,music:0})); }`);
   await page.goto(`http://localhost:${app.port}/?sim=1`); await page.getByText('Crear sala').click(); await page.waitForSelector('.lobby', { timeout: 60000 });
-  await page.addStyleTag({ content: '.deck,.recenter,.corner,.toast,.newvec,.gl-hurt,.vo-big,.gl-feed,.gl-big,.gl-pops,.vo-feed,.ho-feed,.ck-feed,.ho-stun{display:none!important} .play>.hud .gl-top,.gl-cur{display:none!important}' });
+  await page.addStyleTag({ content: '.deck,.recenter,.corner,.toast,.newvec,.fl-feed,.fl-big,.gl-hurt,.vo-big,.gl-feed,.gl-big,.gl-pops,.vo-feed,.ho-feed,.ck-feed,.ho-stun{display:none!important} .play>.hud .gl-top,.gl-cur{display:none!important}' });
   await cdp.send('Animation.enable'); await cdp.send('Animation.setPlaybackRate', { playbackRate: 1 / S });
   const room = [...app.rooms.values()][0] as any; await page.getByText('Preparar mi mando').click(); await page.getByText('Activar giroscopio').click({ timeout: 60000 }); await page.getByText('Este es mi centro').click({ timeout: 60000 }); await page.waitForSelector('.calib canvas'); await page.getByText('Saltar').click(); await page.waitForSelector('.lobby', { timeout: 60000 });
-  const me = room.players[0]; for (let i = 0; i < p.bots; i++) room.players.push(room.make(['Tuerca', 'Chispa', 'Bujía', 'Pixel', 'Turbina', 'Muelle', 'Clavija'][i], room.freeColor(null), true, '', null));
+  const me = room.players[0]; me.owned = Object.keys(PLAN); for (let i = 0; i < p.bots; i++) room.players.push(room.make(['Tuerca', 'Chispa', 'Bujía', 'Pixel', 'Turbina', 'Muelle', 'Clavija'][i], room.freeColor(null), true, '', null));
   room.applySettings({ mode: 'custom', gameId: id, ruleset: p.rules, duration: id === 'hojalata' ? 120 : 180, difficulty: p.diff });
   const ev: { t: number; w: number; k: string }[] = [], to = room.io.to.bind(room.io); room.io.to = (c: string) => { const o = to(c); return new Proxy(o, { get: (x, k) => (k === 'emit' ? (n: string, type: string, d: any) => { if (n === 'ev') { const sub = type === 'do' ? d.a : d?.k, full = `${type}.${sub}`, w = p.score[full] ?? p.score[type]; if (w) ev.push({ t: (real() - born) / 1000, w: d?.id === me.id ? w * 1.6 : w, k: full }); } return o.emit(n, type, d); } : Reflect.get(x, k).bind?.(x) ?? Reflect.get(x, k)) }); };
   room.startMatch(true);
