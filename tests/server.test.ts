@@ -19,7 +19,7 @@ after(async () => { open.forEach((s) => s.disconnect()); await app.close(); });
 class Client {
   s: Socket; state!: RoomState; id = ''; snaps: any[] = []; events: [string, any][] = [];
   constructor(readonly token = Math.random().toString(36).slice(2).padEnd(12, 'x')) { this.s = io(`http://localhost:${app.port}`, { transports: ['websocket'], forceNew: true }); open.push(this.s); this.s.on('room', (r) => { this.state = r; }); this.s.on('s', (x) => this.snaps.push(x)); this.s.on('ev', (t, d) => this.events.push([t, d])); }
-  async enter(d: object): Promise<any> { const r = await this.s.timeout(2000).emitWithAck('enter', { token: this.token, name: 'Ana', ...d }); if (r.id) { this.id = r.id; this.state = r.state; } return r; }
+  async enter(d: object): Promise<any> { const r = await this.s.timeout(2000).emitWithAck('enter', { token: this.token, name: 'Ana', owned: ['voley', 'hojalata'], ...d }); if (r.id) { this.id = r.id; this.state = r.state; } return r; }
   async until(f: (r: RoomState) => unknown, ms = 4000) { const t = Date.now(); while (!(this.state && f(this.state))) { if (Date.now() - t > ms) throw new Error(`sin llegar: fase ${this.state?.phase}`); await new Promise((r) => setTimeout(r, 10)); } return this.state; }
 }
 const room = (c: Client) => app.rooms.get(c.state.code) as Room;
@@ -75,6 +75,17 @@ test('salir a media partida: la partida sigue, el anfitrión cambia y se puede v
   a.s.emit('leave'); await b.until((r) => r.players.length === 2 && r.hostId !== a.id); assert.equal(b.state.phase, 'playing'); const h = b.state.hostId === b.id ? b : c, o = h === b ? c : b;
   o.s.emit('lobby'); await new Promise((r) => setTimeout(r, 80)); assert.equal(b.state.phase, 'playing', 'solo el anfitrión la termina para todos'); h.s.emit('lobby'); await o.until((r) => r.phase === 'lobby');
   const again = new Client(a.token); assert.ok((await again.enter({ code: b.state.code })).id);
+});
+
+test('juegos de pago: basta con que los tenga el anfitrión', async () => {
+  const a = new Client(), b = new Client(); await a.enter({ create: true, owned: [] }); await b.enter({ code: a.state.code }); assert.deepEqual(a.state.unlocked.sort(), ['cocina', 'galeones']);
+  a.s.emit('settings', { gameId: 'voley' }); await new Promise((r) => setTimeout(r, 60)); assert.equal(a.state.settings.gameId, null);
+  a.s.emit('owned', ['voley']); await a.until((r) => r.unlocked.includes('voley')); a.s.emit('settings', { gameId: 'voley' }); await b.until((r) => r.settings.gameId === 'voley');
+  a.s.emit('owned', 'basura'); await b.until((r) => r.settings.gameId === null && !r.unlocked.includes('voley')); a.s.disconnect(); await b.until((r) => r.hostId === b.id && r.unlocked.length === 4);
+});
+
+test('el vídeo se sirve a trozos, como pide Safari', async () => {
+  const u = `http://localhost:${app.port}/media/galeones.mp4`, r = await fetch(u, { headers: { range: 'bytes=0-1' } }); assert.equal(r.status, 206); assert.match(r.headers.get('content-range')!, /^bytes 0-1\/\d+$/); assert.equal((await r.arrayBuffer()).byteLength, 2); assert.equal((await fetch(u, { headers: { range: 'bytes=999999999-' } })).status, 416);
 });
 
 test('partida personalizada respeta reglas y duración', async () => {

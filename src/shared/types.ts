@@ -30,6 +30,10 @@ export interface GameMeta {
   /** Segundos por defecto. */
   duration: number;
   minPlayers: number;
+  /** Precio en Puks. Sin precio, es gratis. Basta con que lo tenga el anfitrión. */
+  price?: number;
+  /** Rótulos del tráiler, uno por corte. */
+  trailer?: string[];
   /** Colores de la tarjeta. */
   theme: { bg: string; fg: string; accent: string };
 }
@@ -90,6 +94,8 @@ export interface RoomState {
   phase: Phase;
   players: PlayerInfo[];
   settings: Settings;
+  /** Juegos que puede usar la sala: los gratis y los del anfitrión. */
+  unlocked: string[];
   round: RoundInfo | null;
   result: GameResult | null;
   standings: Standing[];

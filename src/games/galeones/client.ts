@@ -112,7 +112,7 @@ export default function create(): ClientGame {
     lastGold = me[7];
   }
 
-  let stormT = 0; const line = keep(inkMaterial(0.055));
+  let stormT = 0, impact = -1; const line = keep(inkMaterial(0.055));
   return {
     ambience: 'mar',
     music: { bpm: 138, root: 146.8, snare: [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0], bass: [1, 0, 0, 8, 0, 0, 1, 0, 0, 8, 0, 0, 11, 0, 0, 6, 0, 0, 11, 0, 0, 6, 0, 0], lead: [13, 0, 13, 15, 0, 16, 18, 0, 0, 16, 0, 0, 15, 0, 11, 15, 0, 18, 16, 0, 15, 0, 0, 0], kick: [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0], hat: [0, 0, 0, 1, 0, 1], wave: 'triangle' },
@@ -162,14 +162,14 @@ export default function create(): ClientGame {
         else {
           spark(10, d.x, 2, d.z, { c: ['#a8613c', '#5b2b2f', '#ffdf9a'], v: 9, up: 10, s: 0.42, life: 1 }); spark(7, d.x, 2, d.z, { c: ['#ffb02e', '#ff6b3d', '#ffe98a'], v: 5, up: 4, s: 1, life: 0.45, grow: 2, g: 0 });
           hear('wood', d.x, d.z);
-          for (const v of ships.values()) if (dist(v.x, v.z, d.x, d.z) < 7) { v.hit = 1; if (v.id === me) { shake = 1; c.buzz(90); ui.hurt.animate([{ opacity: 0.9 }, { opacity: 0 }], 500); } else if (d.by === me) { pop('¡Impacto!', 'hit'); c.buzz(25); } }
+          for (const v of ships.values()) if (dist(v.x, v.z, d.x, d.z) < 7) { v.hit = 1; if (v.id === me) { shake = 1; c.buzz(90); ui.hurt.animate([{ opacity: 0.9 }, { opacity: 0 }], 500); } else if (d.by === me && now - impact > 0.5) { impact = now; pop('¡Impacto!', 'hit'); c.buzz(25); } }
         }
       } else if (type === 'sink') {
         const v = ships.get(d.id), n = (i: string) => (i === me ? 'Tú' : c.player(i)?.name ?? '');
         if (v) v.sink = 0.001; const w = ships.get(d.by); if (w) w.cheer = 1.8;
         spark(26, d.x, 2, d.z, { c: ['#ffb02e', '#ff6b3d', '#ffe98a', '#5b2b2f'], v: 13, up: 14, s: 0.9, life: 1.2 }); spark(12, d.x, 3, d.z, { c: ['#6b4358', '#8a5a66'], v: 4, up: 4, s: 1.6, life: 1.8, g: -2, grow: 1.5 });
         hear('boom', d.x, d.z, 120); if (d.id === me) { deadT = now; c.sfx('lose'); c.buzz([120, 60, 200]); }
-        say(d.by ? `${n(d.by)} ${d.by === me ? 'hundes' : 'hunde'} a ${d.id === me ? 'ti' : n(d.id)}` : `${n(d.id)} ${d.id === me ? 'te hundes' : 'se hunde'}`, d.by === me ? 'good' : d.id === me ? 'bad' : '');
+        say(d.by ? d.by === me ? `Hundes a ${n(d.id)}` : d.id === me ? `${n(d.by)} te hunde` : `${n(d.by)} hunde a ${n(d.id)}` : d.id === me ? 'Te hundes' : `${n(d.id)} se hunde`, d.by === me ? 'good' : d.id === me ? 'bad' : '');
       } else if (type === 'gold') { const g = ships.get(d.id); if (g) g.cheer = 0.9; spark(8, d.x, 1.5, d.z, { c: ['#ffd23e', '#fff0a8'], v: 4, up: 9, s: 0.3, life: 0.7 }); if (d.id === me) { c.sfx('coin'); c.buzz(20); } }
       else if (type === 'crate' && d.id === me) { c.sfx('power'); pop(POWERS[d.p as number], 'hit'); }
       else if (type === 'power' && d.id === me) { c.sfx('power'); c.buzz(40); }

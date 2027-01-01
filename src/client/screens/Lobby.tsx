@@ -4,7 +4,8 @@ import { MAX_PLAYERS, MODE_NAMES, RULESET_NAMES, TEAM_NAMES, type ModeId, type R
 import { GAMES } from '../kit.ts';
 import { leave, net, socket, toast } from '../net.ts';
 import { setPrefs } from '../prefs.ts';
-import { Art, Btn, Icon, IconBtn, Stepper } from '../ui.tsx';
+import { Gallery, PukPill } from './Shop.tsx';
+import { Btn, Icon, IconBtn, Stepper } from '../ui.tsx';
 import { Face } from '../Face.tsx';
 import { FacePick, Swatches } from './Home.tsx';
 import { gyro } from '../gyro.ts';
@@ -18,7 +19,7 @@ const MODE_HINT: Record<ModeId, string> = {
 };
 const DIFF: [1 | 2 | 3, string][] = [[1, 'Suave'], [2, 'Normal'], [3, 'Dura']];
 
-export function Lobby({ room, onCalibrate, onSettings, onAlbum }: { onAlbum(): void; room: RoomState; onCalibrate(): void; onSettings(): void }) {
+export function Lobby({ room, onCalibrate, onSettings, onAlbum, onShop }: { onShop(): void; onAlbum(): void; room: RoomState; onCalibrate(): void; onSettings(): void }) {
   const me = room.players.find((p) => p.id === net.me) ?? room.players[0], host = room.hostId === net.me, s = room.settings;
   const [qr, setQr] = useState(''), [big, setBig] = useState(false), [edit, setEdit] = useState(false);
   const seats = useRef<HTMLDivElement>(null);
@@ -42,7 +43,7 @@ export function Lobby({ room, onCalibrate, onSettings, onAlbum }: { onAlbum(): v
 
   return (<>
     <div className="scroll"><div className="lobby">
-      <div className="corner"><IconBtn icon={Icon.exit} label="Salir de la sala" onClick={leave} /><IconBtn icon={Icon.gear} label="Ajustes" onClick={onSettings} /></div>
+      <div className="corner"><PukPill onClick={onShop} /><IconBtn icon={Icon.exit} label="Salir de la sala" onClick={leave} /><IconBtn icon={Icon.gear} label="Ajustes" onClick={onSettings} /></div>
       <header className="lobby-top">
         <button type="button" className="qr" aria-label="Ampliar código QR" onClick={() => setBig(true)} dangerouslySetInnerHTML={{ __html: qr }} />
         <div><p className="code-sub">Código de la sala</p><p className="code">{room.code}</p><button type="button" className="share" onClick={share}>Invitar con un enlace</button></div>
@@ -71,11 +72,7 @@ export function Lobby({ room, onCalibrate, onSettings, onAlbum }: { onAlbum(): v
 
       {s.mode !== 'championship' && <section className="block">
         <span className="lab">Juego</span>
-        <div className="cards" role="radiogroup" aria-label="Juego">
-          {GAMES.map((g) => { const ok = !ruleset || s.mode === 'custom' || g.rulesets.includes(ruleset); return (
-            <button type="button" key={g.id} role="radio" aria-checked={s.gameId === g.id} disabled={!host || !ok} className="gcard" style={{ ['--bg' as string]: g.theme.bg, ['--fg' as string]: g.theme.fg, opacity: ok ? 1 : undefined }} onClick={() => { sfx('tap'); set({ gameId: g.id }); }}>{Art[g.id]}<h3>{g.name}</h3><p>{g.tagline}</p></button>); })}
-          <button type="button" role="radio" aria-checked={!s.gameId} disabled={!host} className="gcard any" style={{ opacity: 1 }} onClick={() => { sfx('tap'); set({ gameId: null }); }}><h3>Al azar</h3><p>Que decida la sala</p></button>
-        </div>
+        <Gallery current={s.gameId} host={host} unlocked={room.unlocked} fits={(g) => !ruleset || s.mode === 'custom' || g.rulesets.includes(ruleset)} onPick={(gameId) => set({ gameId })} onShop={onShop} />
       </section>}
 
       <button type="button" className="albumbtn" onClick={() => { sfx('tap'); onAlbum(); }}><span>{VECINOS.slice(0, 5).map((v) => <Face key={v.id} look={v.look} color="#ffb800" size={44} mood="feliz" cls={album.got.includes(v.id) ? '' : 'dark'} />)}</span><strong>Álbum de vecinos</strong><b>{album.got.length}/{VECINOS.length}</b></button>

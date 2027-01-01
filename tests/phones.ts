@@ -4,6 +4,8 @@ import { chromium, type Browser, type CDPSession, type Page } from 'playwright';
 export async function launch(): Promise<Browser> {
   return chromium.launch({ executablePath: process.env.CHROME, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
 }
+/** Cartera con todos los juegos, para no depender de la tienda en las pruebas. */
+export const OWNED = `if (!localStorage.getItem('puntero-party-puks')) localStorage.setItem('puntero-party-puks', JSON.stringify({ puks: 200, owned: ['voley', 'hojalata'], day: '' }))`;
 export class Phone {
   errors: string[] = [];
   /** Giro físico actual en grados: derecha, arriba, volante. */
@@ -13,6 +15,7 @@ export class Phone {
     const ctx = await b.newContext({ ...(o.userAgent ? { userAgent: o.userAgent } : {}), viewport: vp, hasTouch: true, isMobile: true, deviceScaleFactor: 2, permissions: ['accelerometer', 'gyroscope'] });
     const page = await ctx.newPage(), cdp = await ctx.newCDPSession(page), ph = new Phone(page, cdp, base);
     page.on('pageerror', (e) => ph.errors.push(String(e))); page.on('console', (m) => { if (m.type() === 'error') ph.errors.push(m.text()); });
+    await page.addInitScript(OWNED);
     if (o.init) await page.addInitScript(o.init);
     await page.goto(url); return ph;
   }

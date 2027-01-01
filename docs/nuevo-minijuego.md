@@ -8,7 +8,7 @@ Crea una carpeta en `src/games/<id>/`. El servidor y la aplicación la descubren
 | `server.ts` | `() => ServerGame` | servidor: decide todo |
 | `client.ts` | `() => ClientGame` | móvil: pinta y suena |
 
-El `id` de `meta.ts` debe coincidir con el nombre de la carpeta. Opcional: una viñeta para la tarjeta en `Art` (`src/client/ui.tsx`).
+El `id` de `meta.ts` debe coincidir con el nombre de la carpeta. Para la galería, pon `public/media/<id>.webp` y `<id>.mp4` (640×360, unos 12 s, sin sonido); `tools/trailers.mts` los graba si añades el juego a `PLAN`. En `meta.ts`, `trailer` son los rótulos y `price`, el precio en Puks (sin él, es gratis).
 
 ## Ciclo de vida
 

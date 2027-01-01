@@ -1,6 +1,7 @@
 import { io } from 'socket.io-client';
 import type { RoomState } from '../shared/types.ts';
 import { prefs, setPrefs } from './prefs.ts';
+import { wallet } from './puks.ts';
 import { PAD, SCREEN } from './role.ts';
 
 export const socket = io({ autoConnect: true, transports: ['websocket', 'polling'], reconnectionDelay: 400, reconnectionDelayMax: 2500 });
@@ -20,7 +21,7 @@ function take(s: RoomState) { net.room = s; net.phaseEndsAt = s.phaseLeft ? perf
 
 export function enter(d: { create?: boolean; code?: string; resume?: boolean }): Promise<string | null> {
   return new Promise((ok) => {
-    socket.timeout(7000).emit('enter', { ...d, token: prefs.token, name: prefs.name, color: prefs.color, look: prefs.look, screen: SCREEN }, (err: unknown, r: any) => {
+    socket.timeout(7000).emit('enter', { ...d, token: prefs.token, name: prefs.name, color: prefs.color, look: prefs.look, screen: SCREEN, owned: wallet.owned }, (err: unknown, r: any) => {
       if (err) return ok('El servidor no responde. Revisa la conexión.');
       if (r.error) { if (r.gone) setPrefs({ room: '' }); return ok(r.error); }
       net.me = r.id; net.padKey = r.padKey; take(r.state);
@@ -41,4 +42,6 @@ socket.on('disconnect', () => { net.online = false; ping(); });
 // El primer estado puede llegar antes de saber quién soy: se ignora.
 socket.on('room', (s: RoomState) => { if (s.players.some((p) => p.id === net.me)) take(s); });
 socket.on('toast', toast);
+let had = wallet.owned.length;
+wallet.subscribe(() => { if (wallet.owned.length !== had) { had = wallet.owned.length; if (net.room) socket.emit('owned', wallet.owned); } });
 socket.on('kicked', (why: string) => { reset(); toast(why === 'anfitrion' ? 'El anfitrión te ha sacado de la sala' : 'Has abierto la sala en otra pestaña'); setTimeout(() => socket.connect(), 300); });

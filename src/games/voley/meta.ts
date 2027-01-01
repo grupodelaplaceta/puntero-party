@@ -8,6 +8,8 @@ const meta: GameMeta = {
     { gesture: 'tilt', text: 'Inclina el móvil para mandar el remate a un lado. Un latigazo también remata' },
   ],
   rulesets: ['teams'], defaultRuleset: 'teams', duration: 180, minPlayers: 2,
+  price: 120,
+  trailer: ['Una plaza', 'Dos equipos', 'Tres toques', '¡Y remate!'],
   theme: { bg: '#ffc247', fg: '#3a1670', accent: '#ffffff' },
 };
 export default meta;

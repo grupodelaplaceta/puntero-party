@@ -9,6 +9,8 @@ import { SCREEN } from '../role.ts';
 import { prefs } from '../prefs.ts';
 import { keepAwake, viewSize } from '../stage.ts';
 import { Face } from '../Face.tsx';
+import { addPuks, RATES, type Gain } from '../puks.ts';
+import { Puk } from './Shop.tsx';
 import { Petals } from '../Bloom.tsx';
 import { Btn, Icon, IconBtn } from '../ui.tsx';
 
@@ -82,7 +84,8 @@ function Intro({ room }: { room: RoomState }) {
 function Results({ room }: { room: RoomState }) {
   const r = room.round!, res = room.result!, host = room.hostId === net.me, champ = r.total > 1, coop = r.ruleset === 'coop', mine = res.ranking.find((x) => x.id === net.me);
   const good = coop ? res.won : mine?.place === 1, [left, setLeft] = useState(Math.ceil(secsLeft())), [tab, setTab] = useState<'prueba' | 'general'>('prueba');
-  useEffect(() => { finished(r, res, net.me); sfx(good ? 'win' : coop ? 'lose' : 'bell'); const i = setInterval(() => setLeft(Math.ceil(secsLeft())), 250), j = champ ? setTimeout(() => setTab('general'), 5000) : 0, stars = [1, 2, 3].filter((n) => n <= (res.stars ?? 0)).map((n) => setTimeout(() => sfx('star', { rate: 0.9 + n * 0.12 }), 300 + n * 250)); return () => { clearInterval(i); clearTimeout(j); stars.forEach(clearTimeout); }; }, []);
+  const [gains, setGains] = useState<Gain[]>([]);
+  useEffect(() => { setGains(finished(r, res, net.me)); setTimeout(() => sfx('coin'), 900); sfx(good ? 'win' : coop ? 'lose' : 'bell'); const i = setInterval(() => setLeft(Math.ceil(secsLeft())), 250), j = champ ? setTimeout(() => setTab('general'), 5000) : 0, stars = [1, 2, 3].filter((n) => n <= (res.stars ?? 0)).map((n) => setTimeout(() => sfx('star', { rate: 0.9 + n * 0.12 }), 300 + n * 250)); return () => { clearInterval(i); clearTimeout(j); stars.forEach(clearTimeout); }; }, []);
   const who = (id: string) => room.players.find((p) => p.id === id);
   const rows = tab === 'prueba' ? res.ranking.map((x) => ({ id: x.id, pos: x.place, detail: x.detail, val: x.score, plus: 0 })) : room.standings.map((x, i) => ({ id: x.id, pos: i + 1, detail: '', val: x.points, plus: x.gained }));
   return (
@@ -92,6 +95,7 @@ function Results({ room }: { room: RoomState }) {
         {res.teamScores && <div className="vs">{res.teamScores.map((v, i) => <b key={i} style={{ background: TEAM_COLORS[i] }}>{v}</b>)}</div>}
         <h2>{res.headline}</h2>
         <p className="sub">{champ ? `Prueba ${r.index + 1} de ${r.total}. ` : ''}{host ? '' : `Sigue en ${left} s`}</p>
+        {gains.length > 0 && <div className="gains"><Puk size={34} /><strong>+{gains.reduce((a, g) => a + g.n, 0)} Puks</strong><small>{gains.map((g) => `${g.why} ${g.n}`).join(', ')}</small></div>}
         <div className="row">
           {host && <Btn cls="hot" onClick={() => socket.emit('next')}>{r.index + 1 < r.total ? 'Siguiente prueba' : champ ? 'Ver el podio' : 'Volver a la sala'} ({left})</Btn>}
           {champ && <Btn cls="line" onClick={() => setTab(tab === 'prueba' ? 'general' : 'prueba')}>{tab === 'prueba' ? 'Ver general' : 'Ver prueba'}</Btn>}
@@ -104,7 +108,7 @@ function Results({ room }: { room: RoomState }) {
 
 function Final({ room }: { room: RoomState }) {
   const top = room.standings.slice(0, 3), who = (id: string) => room.players.find((p) => p.id === id), host = room.hostId === net.me;
-  useEffect(() => { if (top[0]?.id === net.me) count('campeonatos'); sfx('podium'); const t = setTimeout(() => sfx('win'), 1000); buzz([60, 40, 60, 40, 160]); return () => clearTimeout(t); }, []);
+  useEffect(() => { if (top[0]?.id === net.me) { count('campeonatos'); addPuks(RATES.campeonato); } sfx('podium'); const t = setTimeout(() => sfx('win'), 1000); buzz([60, 40, 60, 40, 160]); return () => clearTimeout(t); }, []);
   return (
     <div className="veil results"><div className="sky" /><Petals /><div className="res" style={{ position: 'relative' }}>
       <div><h2>{who(top[0]?.id)?.name ?? 'Alguien'} gana el campeonato</h2><p className="sub">{room.round?.total} pruebas, {top[0]?.points} puntos.</p>

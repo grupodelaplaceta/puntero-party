@@ -11,7 +11,7 @@ import { Room, cleanName } from './room.ts';
 const DIST = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'dist');
 const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml',
-  '.woff2': 'font/woff2', '.woff': 'font/woff', '.webmanifest': 'application/manifest+json',
+  '.woff2': 'font/woff2', '.woff': 'font/woff', '.webp': 'image/webp', '.mp4': 'video/mp4', '.webmanifest': 'application/manifest+json',
 };
 
 function serve(req: http.IncomingMessage, res: http.ServerResponse) {
@@ -24,13 +24,19 @@ function serve(req: http.IncomingMessage, res: http.ServerResponse) {
     file = path.join(DIST, 'index.html');
     if (!existsSync(file)) { res.writeHead(503, { 'content-type': 'text/plain; charset=utf-8' }).end('Falta compilar: npm run build'); return; }
   }
-  res.writeHead(200, {
-    'content-type': MIME[path.extname(file)] ?? 'application/octet-stream',
-    'cache-control': p.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache',
+  // Safari solo reproduce vídeo si el servidor sabe dar trozos.
+  const size = statSync(file).size, m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range ?? ''), part = !!m && (m[1] !== '' || m[2] !== '');
+  const from = part ? (m[1] === '' ? Math.max(0, size - Number(m[2])) : Number(m[1])) : 0, to = part && m[1] !== '' && m[2] !== '' ? Math.min(size - 1, Number(m[2])) : size - 1;
+  if (from > to) { res.writeHead(416, { 'content-range': `bytes */${size}` }).end(); return; }
+  res.writeHead(part ? 206 : 200, {
+    'content-type': MIME[path.extname(file)] ?? 'application/octet-stream', 'content-length': to - from + 1, 'accept-ranges': 'bytes',
+    ...(part ? { 'content-range': `bytes ${from}-${to}/${size}` } : {}),
+    'cache-control': p.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : p.startsWith('/media/') ? 'public, max-age=86400' : 'no-cache',
     'permissions-policy': 'gyroscope=(self), accelerometer=(self), magnetometer=(self), screen-wake-lock=(self)',
     'x-content-type-options': 'nosniff',
   });
-  createReadStream(file).pipe(res);
+  if (req.method === 'HEAD') { res.end(); return; }
+  createReadStream(file, { start: from, end: to }).on('error', () => res.destroy()).pipe(res);
 }
 
 export async function createApp(port: number, useHttps = false) {
@@ -64,7 +70,7 @@ export async function createApp(port: number, useHttps = false) {
       if (!room) return cb({ error: 'No hay ninguna sala con ese código', gone: true });
       if (d.resume && !room.humans.some((p) => p.token === token)) return cb({ error: 'Tu plaza ya no está reservada', gone: true });
       if (room.phase !== 'lobby' && !room.humans.some((p) => p.token === token)) return cb({ error: 'Hay una partida en marcha. Espera a que termine.' });
-      const me = room.add(socket, token, cleanName(d.name), d.color, !!d.screen, d.look);
+      const me = room.add(socket, token, cleanName(d.name), d.color, !!d.screen, d.look, d.owned);
       if (!me) return cb({ error: 'La sala está completa (8 jugadores)' });
       joined = true;
       room.bind(socket, me);

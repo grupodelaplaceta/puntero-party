@@ -13,6 +13,7 @@ const meta: GameMeta = {
   defaultRuleset: 'coop',
   duration: 180,
   minPlayers: 1,
+  trailer: ['Corta', 'Cocina', 'Sirve', 'Y que no arda nada'],
   theme: { bg: '#4fd6a2', fg: '#12324a', accent: '#ffe45c' },
 };
 export default meta;

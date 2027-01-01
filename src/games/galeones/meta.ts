@@ -17,6 +17,7 @@ const meta: GameMeta = {
   defaultRuleset: 'ffa',
   duration: 150,
   minPlayers: 2,
+  trailer: ['Gira el móvil. Vira.', 'Apunta. Fuego.', 'Húndelos a todos', 'Y quédate su oro'],
   theme: { bg: '#ff8f6b', fg: '#3b0f3f', accent: '#ffe08a' },
 };
 export default meta;

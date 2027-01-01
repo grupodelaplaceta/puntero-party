@@ -1,4 +1,5 @@
 import type { GameResult, RoundInfo } from '../shared/types.ts';
+import { addPuks, earn, RATES, type Gain } from './puks.ts';
 import { gyro } from './gyro.ts';
 
 /** Álbum de vecinos: cada uno se gana con una manía concreta. Las cuentas salen de los eventos del juego, sin tocar los minijuegos. */
@@ -50,7 +51,7 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(data)); } ca
 
 export function count(key: string, n = 1) {
   data.c[key] = (data.c[key] ?? 0) + n;
-  for (const v of VECINOS) if (v.key === key && data.c[key] >= v.n && !data.got.includes(v.id)) { data.got.push(v.id); save(); onGet(v); if (v.key !== 'vecinos') count('vecinos'); }
+  for (const v of VECINOS) if (v.key === key && data.c[key] >= v.n && !data.got.includes(v.id)) { data.got.push(v.id); save(); addPuks(RATES.vecino); onGet(v); if (v.key !== 'vecinos') count('vecinos'); }
 }
 /** Evento del minijuego: solo cuentan los míos. */
 export function track(game: string, type: string, d: any, me: string) {
@@ -58,10 +59,11 @@ export function track(game: string, type: string, d: any, me: string) {
   const sub = type === 'do' ? d.a : type === 'served' ? d.r : type === 'hit' || type === 'kill' || type === 'land' ? d.k : undefined;
   if (type === 'gold') count(`${game}.oro`, d.v); count(`${game}.${type}`); if (sub !== undefined) count(`${game}.${type}.${sub}`);
 }
-export function finished(r: RoundInfo, res: GameResult, me: string) {
-  const row = res.ranking.find((x) => x.id === me); if (!row) return;
+export function finished(r: RoundInfo, res: GameResult, me: string): Gain[] {
+  const row = res.ranking.find((x) => x.id === me); if (!row) return [];
+  const won = !!(r.ruleset === 'coop' ? res.won : row.place === 1 && row.score > 0), gains = earn(won, res.stars ?? 0);
   count('partidas'); if (!data.seen.includes(r.gameId)) { data.seen.push(r.gameId); count('juegos'); }
-  if (r.ruleset === 'coop' ? res.won : row.place === 1 && row.score > 0) count('victorias'); if (res.stars === 3) count('tresestrellas'); save();
+  if (won) count('victorias'); if (res.stars === 3) count('tresestrellas'); save(); return gains;
 }
 /** Cuentakilómetros del puntero: una pantalla de lado a lado son 2 metros. */
 let px = 0, py = 0, pr = 0;

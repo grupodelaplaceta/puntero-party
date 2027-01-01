@@ -12,6 +12,8 @@ const meta: GameMeta = {
     { gesture: 'shake', text: 'Sacude para recargar' },
   ],
   rulesets: ['ffa', 'teams', 'coop'], defaultRuleset: 'ffa', duration: 120, minPlayers: 1,
+  price: 160,
+  trailer: ['Último vagón', 'Chatarra a la vista', 'Apunta y dispara', 'Que no llegue al tren'],
   theme: { bg: '#9fe3f5', fg: '#16324f', accent: '#ff5a3c' },
 };
 export default meta;

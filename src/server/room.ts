@@ -20,6 +20,8 @@ interface Player extends PlayerInfo {
   /** Móvil que hace de mando de un jugador que juega en ordenador. */
   padSocket: Socket | null;
   padKey: string;
+  /** Juegos de pago que dice tener. De prueba: sin cuentas no se puede comprobar. */
+  owned: string[];
   loaded: boolean;
   goneAt: number;
 }
@@ -54,7 +56,7 @@ export class Room {
 
   /* ---------- jugadores ---------- */
 
-  add(socket: Socket, token: string, name: string, color: unknown, screen = false, look: unknown = 0): Player | null {
+  add(socket: Socket, token: string, name: string, color: unknown, screen = false, look: unknown = 0, owned: unknown = []): Player | null {
     const back = this.players.find((p) => !p.bot && p.token === token);
     if (back) {
       if (back.socket && back.socket !== socket) { back.socket.emit('kicked', 'otra-pestana'); back.socket.disconnect(); }
@@ -71,7 +73,7 @@ export class Room {
       this.players.push(this.make(name, this.freeColor(color), false, token, socket));
     }
     const me = back ?? this.players[this.players.length - 1];
-    me.screen = screen; if (!back) me.look = toLook(look);
+    me.owned = toOwned(owned); me.screen = screen; if (!back) me.look = toLook(look);
     if (!this.players.some((p) => p.id === this.hostId)) this.hostId = me.id;
     socket.join(this.code);
     this.broadcast();
@@ -81,7 +83,7 @@ export class Room {
   private make(name: string, color: string, bot: boolean, token: string, socket: Socket | null): Player {
     const t0 = this.players.filter((p) => p.team === 0).length;
     return {
-      id: `p${this.nextId++}`, name, color, look: Math.floor(Math.random() * 9999), bot, token, socket, padSocket: null, padKey: randomBytes(9).toString('base64url'), screen: false, pad: false, team: t0 * 2 <= this.players.length ? 0 : 1,
+      id: `p${this.nextId++}`, name, color, look: Math.floor(Math.random() * 9999), bot, token, socket, padSocket: null, owned: [], padKey: randomBytes(9).toString('base64url'), screen: false, pad: false, team: t0 * 2 <= this.players.length ? 0 : 1,
       connected: true, sensor: bot ? 'sim' : 'none', loaded: bot, goneAt: 0, input: { x: 0, y: 0, roll: 0, extra: [] },
     };
   }
@@ -99,9 +101,14 @@ export class Room {
     if (this.hostId === id) this.passHost();
   }
 
+  /** Los gratis y los que tenga quien manda en la sala. */
+  get unlocked() { const own = this.players.find((p) => p.id === this.hostId)?.owned ?? []; return [...this.games.values()].filter((g) => !g.meta.price || own.includes(g.meta.id)).map((g) => g.meta.id); }
+  private checkGame() { if (this.settings.gameId && !this.unlocked.includes(this.settings.gameId)) this.settings.gameId = null; }
+
   private passHost() {
     const h = this.players.find((p) => !p.bot && p.connected);
     if (h) this.hostId = h.id;
+    this.checkGame();
   }
 
   disconnect(p: Player, socket: Socket) {
@@ -143,6 +150,7 @@ export class Room {
     socket.on('padui', (d: unknown) => { if (p.padSocket && JSON.stringify(d ?? null).length < 1500) p.padSocket.emit('padui', d); });
     socket.on('buzz', (d: unknown) => { if (typeof d === 'number' || (Array.isArray(d) && d.length < 12)) p.padSocket?.volatile.emit('buzz', d); });
     socket.on('center', () => p.padSocket?.emit('center'));
+    socket.on('owned', (l: unknown) => { p.owned = toOwned(l); this.checkGame(); this.broadcast(); });
     socket.on('loaded', () => { p.loaded = true; });
     socket.on('profile', (d: any) => {
       if (this.phase !== 'lobby' || !d) return;
@@ -196,7 +204,7 @@ export class Room {
     const s = this.settings;
     const modes: ModeId[] = ['quick', 'championship', 'ffa', 'teams', 'coop', 'survival', 'custom'];
     if (modes.includes(d.mode)) s.mode = d.mode;
-    if (d.gameId === null || this.games.has(d.gameId)) s.gameId = d.gameId;
+    if (d.gameId === null || this.unlocked.includes(d.gameId)) s.gameId = d.gameId;
     if (['ffa', 'teams', 'coop', 'survival'].includes(d.ruleset)) s.ruleset = d.ruleset;
     if (d.duration !== undefined) s.duration = clamp(Math.round(num(d.duration, 120) / 30) * 30, 60, 300);
     if (d.rounds !== undefined) s.rounds = clamp(Math.round(num(d.rounds, 3)), 2, 8);
@@ -211,7 +219,8 @@ export class Room {
 
   private options(rs?: Ruleset) {
     const out: { gameId: string; ruleset: Ruleset }[] = [];
-    for (const { meta } of this.games.values())
+    const open = this.unlocked;
+    for (const { meta } of this.games.values()) if (open.includes(meta.id))
       for (const r of meta.rulesets) if ((!rs || r === rs) && this.players.length >= this.need(meta.minPlayers, r)) out.push({ gameId: meta.id, ruleset: r });
     return out;
   }
@@ -360,7 +369,7 @@ export class Room {
 
   state(): RoomState {
     return {
-      code: this.code, hostId: this.hostId, phase: this.phase, settings: this.settings, round: this.round, result: this.result,
+      code: this.code, hostId: this.hostId, phase: this.phase, settings: this.settings, unlocked: this.unlocked, round: this.round, result: this.result,
       standings: this.standings, phaseLeft: this.phaseEnd ? Math.max(0, this.phaseEnd - Date.now()) : 0,
       players: this.players.map(({ id, name, color, look, team, bot, connected, sensor, screen, pad }) => ({ id, name, color, look, team, bot, connected, sensor, screen, pad })),
     };
@@ -369,6 +378,7 @@ export class Room {
   dispose() { clearInterval(this.timer); this.dropGame(); }
 }
 
+const toOwned = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string').slice(0, 40).map((x) => x.slice(0, 30)) : []);
 const toLook = (v: unknown) => Math.abs(Math.floor(num(v))) % 10000;
 const isRuleset = (m: string): m is Ruleset => m === 'ffa' || m === 'teams' || m === 'coop' || m === 'survival';
 function shuffle<T>(a: T[]) { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; }

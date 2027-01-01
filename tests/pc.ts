@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import type { Page } from 'playwright';
 import { createApp } from '../src/server/index.ts';
-import { launch, Phone } from './phones.ts';
+import { launch, OWNED, Phone } from './phones.ts';
 
 const out = process.env.SHOTS ?? 'test-results'; mkdirSync(out, { recursive: true });
 const ok = (m: string) => console.log('  ✓', m), wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -11,7 +11,7 @@ async function main() {
   const app = await createApp(0), url = `http://localhost:${app.port}`, b = await launch(), errs: string[] = [];
   const ctx = await b.newContext({ viewport: { width: 1440, height: 810 } }), pc = await ctx.newPage(); pc.on('pageerror', (e) => errs.push(String(e))); pc.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
   const shot = (p: Page, n: string) => p.screenshot({ path: `${out}/pc-${n}.png` });
-  await pc.goto(url); await wait(500); await shot(pc, 'inicio'); await pc.getByPlaceholder('Cómo te llaman').fill('Lucía'); await pc.getByText('Crear sala').click(); await pc.waitForSelector('.pair-qr svg'); await wait(600); await shot(pc, 'enlazar');
+  await pc.addInitScript(OWNED); await pc.goto(url); await wait(500); await shot(pc, 'inicio'); await pc.getByPlaceholder('Cómo te llaman').fill('Lucía'); await pc.getByText('Crear sala').click(); await pc.waitForSelector('.pair-qr svg'); await wait(600); await shot(pc, 'enlazar');
   const room = [...app.rooms.values()][0], me = room.players[0]; assert.ok(me.screen && !me.pad);
 
   const pad = await Phone.open(b, `${url}/?sala=${room.code}&mando=${me.padKey}`); await pad.page.getByText('Lucía, este es tu mando').waitFor(); assert.equal(room.players.length, 1, 'el mando no es otro jugador');
@@ -22,7 +22,7 @@ async function main() {
   /** Lleva la mira a un elemento girando el móvil, como haría una persona. */
   const aim = async (hand: Phone, screen: Page, text: string) => { for (let k = 0; k < 4; k++) { const r = (await screen.getByText(text, { exact: true }).first().boundingBox())!, v = screen.viewportSize()!; await hand.sweep((((r.x + r.width / 2) / v.width) * 2 - 1) * 24, (1 - ((r.y + r.height / 2) / v.height) * 2) * 14.4); await hand.page.waitForTimeout(350); if (await screen.evaluate((t) => document.querySelector('.hov')?.textContent?.includes(t), text)) return; } throw new Error(`no llego a ${text}`); };
   await aim(pad, pc, 'Todos contra todos'); await pad.tap('Pulsar'); await wait(300); assert.equal(room.settings.mode, 'ffa');
-  await pc.getByText('Tren de Hojalata').scrollIntoViewIfNeeded(); await aim(pad, pc, 'Tren de Hojalata'); await pad.tap('Pulsar'); await wait(400); assert.equal(room.settings.gameId, 'hojalata'); await shot(pc, 'sala'); ok('se elige modo y juego apuntando al PC');
+  await pc.getByText('Tren de Hojalata').first().scrollIntoViewIfNeeded(); await aim(pad, pc, 'Tren de Hojalata'); await pad.tap('Pulsar'); await wait(400); assert.equal(room.settings.gameId, 'hojalata'); await shot(pc, 'sala'); ok('se elige modo y juego apuntando al PC');
   await aim(m, m.page, 'Calentar'); await shot(m.page, 'movil-puntero'); await m.page.locator('.press').tap(); await m.page.getByText('Este es mi centro').tap(); await m.page.waitForSelector('.calib canvas'); await wait(500); await m.tap('Saltar'); ok('los menús del móvil también van con el puntero');
 
   await aim(pad, pc, 'Empezar'); await pad.tap('Pulsar'); await pc.waitForFunction(() => !!document.querySelector('.play canvas') && !document.querySelector('.intro, .count'), null, { timeout: 60000 });
