@@ -1,0 +1,131 @@
+/** Contratos compartidos por servidor, cliente y minijuegos. */
+
+export type Ruleset = 'ffa' | 'teams' | 'coop' | 'survival';
+export type ModeId = 'quick' | 'championship' | Ruleset | 'custom';
+export type Phase = 'lobby' | 'intro' | 'countdown' | 'playing' | 'outro' | 'results' | 'final';
+export type SensorState = 'none' | 'gyro' | 'sim';
+
+export const MAX_PLAYERS = 8;
+export const COLORS = ['#ff4b3e', '#ffb800', '#14c47a', '#00b6e8', '#8a5bff', '#ff6fb5', '#ff8a1f', '#b6e01a'];
+export const TEAM_NAMES = ['Coral', 'Turquesa'];
+export const TEAM_COLORS = ['#ff5a4a', '#10c3b6'];
+
+export const RULESET_NAMES: Record<Ruleset, string> = {
+  ffa: 'Todos contra todos', teams: 'Equipos', coop: 'Cooperativo', survival: 'Supervivencia',
+};
+export const MODE_NAMES: Record<ModeId, string> = {
+  quick: 'Partida rápida', championship: 'Campeonato', ...RULESET_NAMES, custom: 'Personalizada',
+};
+
+export interface GameMeta {
+  id: string;
+  name: string;
+  tagline: string;
+  /** Objetivo en una frase, distinto según las reglas. */
+  goal: Partial<Record<Ruleset, string>>;
+  /** Cómo se maneja: gesto + efecto. */
+  controls: { gesture: 'aim' | 'tilt' | 'shake' | 'button'; text: string }[];
+  rulesets: Ruleset[];
+  defaultRuleset: Ruleset;
+  /** Segundos por defecto. */
+  duration: number;
+  minPlayers: number;
+  /** Colores de la tarjeta. */
+  theme: { bg: string; fg: string; accent: string };
+}
+
+export interface PlayerInfo {
+  id: string;
+  name: string;
+  color: string;
+  team: 0 | 1;
+  bot: boolean;
+  connected: boolean;
+  sensor: SensorState;
+}
+
+export interface Settings {
+  mode: ModeId;
+  /** null = al azar entre los compatibles. */
+  gameId: string | null;
+  /** Solo en personalizada. */
+  ruleset: Ruleset;
+  duration: number;
+  rounds: number;
+  difficulty: 1 | 2 | 3;
+}
+
+export interface RankRow {
+  id: string;
+  place: number;
+  score: number;
+  detail: string;
+}
+export interface GameResult {
+  headline: string;
+  /** En cooperativo: si el grupo ha superado la prueba. */
+  won?: boolean;
+  stars?: 0 | 1 | 2 | 3;
+  teamScores?: [number, number];
+  ranking: RankRow[];
+}
+export interface RoundInfo {
+  index: number;
+  total: number;
+  gameId: string;
+  ruleset: Ruleset;
+  duration: number;
+}
+export interface Standing { id: string; points: number; gained: number; wins: number }
+
+export interface RoomState {
+  code: string;
+  hostId: string;
+  phase: Phase;
+  players: PlayerInfo[];
+  settings: Settings;
+  round: RoundInfo | null;
+  result: GameResult | null;
+  standings: Standing[];
+  /** Milisegundos que quedan de la fase al enviar el mensaje (0 = sin límite). */
+  phaseLeft: number;
+}
+
+/** x,y en [-1,1] (y hacia arriba), roll en radianes (+ = volante a la derecha). */
+export interface PointerInput { x: number; y: number; roll: number; extra: number[] }
+
+/* ---------- Ciclo de vida de un minijuego en el SERVIDOR (autoridad) ---------- */
+
+export interface GamePlayer extends Readonly<PlayerInfo> { input: PointerInput }
+
+export interface ServerCtx {
+  players: GamePlayer[];
+  ruleset: Ruleset;
+  duration: number;
+  difficulty: 1 | 2 | 3;
+  /** Evento puntual a todos los móviles (sonidos, explosiones, avisos). */
+  emit(type: string, data?: unknown): void;
+}
+
+export interface ServerGame {
+  /** Inicialización: guardar contexto, crear estructuras. */
+  init(ctx: ServerCtx): void;
+  /** Preparación: colocar todo para la cuenta atrás. */
+  prepare(): void;
+  /** Inicio: a partir de aquí cuenta el tiempo. */
+  start(): void;
+  /** Actualización a 30 Hz. */
+  update(dt: number, elapsed: number): void;
+  /** Gestión de acciones (botones, sacudidas). Los datos vienen del cliente: validar siempre. */
+  action(playerId: string, type: string, data: unknown): void;
+  /** Un jugador se desconecta o vuelve. */
+  presence(playerId: string, connected: boolean): void;
+  /** Estado para pintar, 20 veces por segundo. Compacto. */
+  snapshot(): unknown;
+  isOver(): boolean;
+  /** Finalización: resultado autoritativo. */
+  finish(): GameResult;
+  /** Liberación de recursos. */
+  dispose(): void;
+}
+export type ServerGameFactory = () => ServerGame;

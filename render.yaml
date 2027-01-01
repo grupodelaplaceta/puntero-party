@@ -1,0 +1,13 @@
+# Render.com → New → Blueprint → este repositorio. Da HTTPS y WebSockets sin configurar nada.
+services:
+  - type: web
+    name: puntero-party
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /salud
+    envVars:
+      - { key: NODE_VERSION, value: "22" }
+      - { key: PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD, value: "1" }
