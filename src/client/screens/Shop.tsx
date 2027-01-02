@@ -5,7 +5,7 @@ import { minFor, RULESET_NAMES } from '../../shared/types.ts';
 import { buzz, MENU, playMusic, sfx } from '../audio.ts';
 import { GAMES, loadClient, loadPreview } from '../kit.ts';
 import { prefs } from '../prefs.ts';
-import { BUNDLES, buyBundle, buyGame, eur, PACKS, PAYMENTS, purchase, pz, quote, RATES, split, wallet, MONTH_MAX, monthLeft, monthUsed, type Bundle, type Pack, type PayId, type Receipt } from '../puks.ts';
+import { IOS, BUNDLES, buyBundle, buyGame, eur, PACKS, PAYMENTS, purchase, pz, quote, RATES, split, wallet, MONTH_MAX, monthLeft, monthUsed, type Bundle, type Pack, type PayId, type Receipt } from '../puks.ts';
 import { Btn, Icon, IconBtn } from '../ui.tsx';
 
 export const useWallet = () => { useSyncExternalStore(wallet.subscribe, wallet.version); return wallet; };
@@ -107,7 +107,7 @@ function Checkout({ pack, first, onClose }: { pack: Pack; first: PayId; onClose(
       <div className="row between"><h2>{step === 'hecho' ? 'Hecho' : pack.name}</h2><IconBtn icon={Icon.close} label="Cerrar" onClick={onClose} /></div>
       <p className="fake">Pago simulado: no se cobra nada ni se pide ningún dato.</p>
       {step === 'elegir' && <>
-        <div className="paylist" role="radiogroup" aria-label="Forma de pago">{PAYMENTS.map((p) => { const off = p.id !== 'euros' && pack.puks > monthLeft(); return <button type="button" role="radio" key={p.id} disabled={off} aria-checked={how === p.id} onClick={() => { sfx('toggle'); setHow(p.id); }}><i className={`pm pm-${p.id}`} aria-hidden>{p.id === 'euros' ? '€' : p.id === 'tap' ? 'Pz' : 'B'}</i><span><strong>{p.name}</strong><small>{off ? 'Pasa del tope de este mes' : p.text}</small></span><b>{p.id === 'euros' ? eur(pack.cents) : pz(pack.pz)}</b></button>; })}</div>
+        <div className="paylist" role="radiogroup" aria-label="Forma de pago">{PAYMENTS.map((p) => { const nfc = p.id === 'tap' && IOS, off = nfc || (p.id !== 'euros' && pack.puks > monthLeft()); return <button type="button" role="radio" key={p.id} disabled={off} aria-checked={how === p.id} onClick={() => { sfx('toggle'); setHow(p.id); }}><i className={`pm pm-${p.id}`} aria-hidden>{p.id === 'euros' ? '€' : p.id === 'tap' ? 'Pz' : 'B'}</i><span><strong>{p.name}</strong><small>{nfc ? 'En iPhone no funciona: usa el Banco' : off ? 'Pasa del tope de este mes' : p.text}</small></span><b>{p.id === 'euros' ? eur(pack.cents) : pz(pack.pz)}</b></button>; })}</div>
         <dl className="facts bill"><div><dt>Recibes</dt><dd><Puk n={pack.puks} size={18} /></dd></div>{!coins && <><div><dt>Base</dt><dd>{eur(base)}</dd></div><div><dt>IVA 21 %</dt><dd>{eur(iva)}</dd></div></>}<div className="sum"><dt>Total</dt><dd>{total}</dd></div></dl>
         {coins && <p className="code-sub">Después te quedarán {(monthLeft() - pack.puks).toLocaleString('es-ES')} Puks con Placetas este mes.</p>}
         <Btn cls="hot" onClick={() => setStep('pagar')}>Seguir</Btn></>}
@@ -132,7 +132,7 @@ export function Shop({ onClose }: { onClose(): void }) {
       <div className="shop-top"><h2>Tienda</h2><span className="bal"><Puk n={w.puks} size={28} /></span><IconBtn icon={Icon.close} label="Cerrar" onClick={onClose} /></div>
       <div className="tabs" role="tablist">{([['puks', 'Puks'], ['packs', 'Juegos en pack'], ['ganar', 'Ganar']] as [Tab, string][]).map(([t, n]) => <button type="button" role="tab" key={t} aria-selected={tab === t} onClick={() => { sfx('toggle'); setTab(t); }}>{n}</button>)}</div>
       {tab === 'puks' && <>
-        <div className="offers">{PACKS.map((p) => { const off = p.puks > left; return <div key={p.id} className="offer"><Puk size={42} /><div><strong>{p.puks.toLocaleString('es-ES')}</strong><small>{p.name}</small></div><button type="button" className="eur" aria-label={`${p.puks} Puks por ${eur(p.cents)}`} onClick={() => { sfx('tap'); setPack([p, 'euros']); }}>{eur(p.cents)}</button><button type="button" className="pz" disabled={off} aria-label={`${p.puks} Puks por ${pz(p.pz)}`} onClick={() => { sfx('tap'); setPack([p, 'tap']); }}>{pz(p.pz)}</button></div>; })}</div>
+        <div className="offers">{PACKS.map((p) => { const off = p.puks > left; return <div key={p.id} className="offer"><Puk size={42} /><div><strong>{p.puks.toLocaleString('es-ES')}</strong><small>{p.name}</small></div><button type="button" className="eur" aria-label={`${p.puks} Puks por ${eur(p.cents)}`} onClick={() => { sfx('tap'); setPack([p, 'euros']); }}>{eur(p.cents)}</button><button type="button" className="pz" disabled={off} aria-label={`${p.puks} Puks por ${pz(p.pz)}`} onClick={() => { sfx('tap'); setPack([p, IOS ? 'banco' : 'tap']); }}>{pz(p.pz)}</button></div>; })}</div>
         <div className="cap"><span>Con Placetas este mes</span><b>{used.toLocaleString('es-ES')} de {MONTH_MAX.toLocaleString('es-ES')}</b><i><u style={{ width: `${(used / MONTH_MAX) * 100}%` }} /></i></div>
         <p className="fake">Todo es simulado: no se cobra nada. En euros, IVA del 21 % incluido.</p>
         {w.bills.length > 0 && <><button type="button" className="tolink" onClick={() => { sfx('tap'); setBills(!bills); }}>{bills ? 'Ocultar justificantes' : `Justificantes (${w.bills.length})`}</button>{bills && w.bills.map((r) => <Bill key={r.id} r={r} />)}</>}
