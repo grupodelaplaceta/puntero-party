@@ -53,14 +53,14 @@ export const pz = (n: number) => `${n.toLocaleString('es-ES', { minimumFractionD
 export const PAYMENTS: { id: PayId; name: string; text: string }[] = [
   { id: 'euros', name: 'Euros', text: 'Tarjeta, con IVA incluido' }, { id: 'tap', name: 'Placeta Tap', text: 'Acercas tu tarjeta al móvil por NFC' }, { id: 'banco', name: 'Banco de La Placeta', text: 'Cargo en tu cuenta con PlacetaID' },
 ];
-/** Tope de Puks comprados al mes, se pague como se pague. Cuando sea de verdad, el servidor lo lleva por cuenta. */
+/** Tope de Puks al mes pagando con Placetas: es una ventaja para la gente de La Placeta, no una compra sin límite. En euros no hay tope. Cuando sea de verdad, el servidor lo lleva por cuenta. */
 export const MONTH_MAX = 5000;
 const thisMonth = () => new Date().toLocaleDateString('sv').slice(0, 7);
 export const monthUsed = () => (w.month === thisMonth() ? w.bought : 0);
 export const monthLeft = () => Math.max(0, MONTH_MAX - monthUsed());
 /** Única puerta de entrada de una compra. Aquí se enchufaría el cobro de verdad, ya confirmado por el servidor. */
 export function purchase(id: string, how: PayId): Receipt | null {
-  const p = PACKS.find((x) => x.id === id); if (!p || !PAYMENTS.some((x) => x.id === how)) return null; const coins = how !== 'euros'; if (p.puks > monthLeft()) return null;
+  const p = PACKS.find((x) => x.id === id); if (!p || !PAYMENTS.some((x) => x.id === how)) return null; const coins = how !== 'euros'; if (coins && p.puks > monthLeft()) return null;
   const { base, iva } = split(p.cents), r: Receipt = { id: `PRUEBA-${Date.now().toString(36).slice(-6).toUpperCase()}`, at: Date.now(), what: p.name, puks: p.puks, how, total: coins ? pz(p.pz) : eur(p.cents), ...(coins ? {} : { base: eur(base), iva: eur(iva) }) };
-  w = { ...w, puks: w.puks + p.puks, bills: [r, ...w.bills].slice(0, 12), month: thisMonth(), bought: monthUsed() + p.puks }; save(); return r;
+  w = { ...w, puks: w.puks + p.puks, bills: [r, ...w.bills].slice(0, 12), ...(coins ? { month: thisMonth(), bought: monthUsed() + p.puks } : {}) }; save(); return r;
 }

@@ -33,7 +33,7 @@ En ordenador, `http://localhost:3000/?sim=1` (con `npm start`) simula el mando c
 | Ordenador | Hace de pantalla y el móvil de su dueño, de mando. Los demás siguen en su móvil, en la misma sala |
 | Muñecos | Cada persona tiene el suyo, con gestos según la jugada; «Otra cara» lo cambia. Diseño propio, en `src/client/avatar*.ts` |
 | Galería | Miniaturas y tráilers grabados de partidas de bots (`tools/trailers.mts`) |
-| Puks | Moneda **de prueba**: se ganan jugando o con compras **simuladas** (euros con IVA, Placeta Tap o Banco de La Placeta, máximo 5000 Puks comprados al mes, se pague como se pague). Juegos sueltos o en paquetes. Basta con que el juego lo tenga el anfitrión |
+| Puks | Moneda **de prueba**: se ganan jugando o con compras **simuladas** (euros con IVA, Placeta Tap o Banco de La Placeta, máximo 5000 Puks al mes con Placetas; en euros, sin tope). Juegos sueltos o en paquetes. Basta con que el juego lo tenga el anfitrión |
 | Muñecos | Pieza a pieza (pelo, piel, ojos, boca, detalle), en la portada o en la sala |
 | Puntero Hero | Tres niveles y un instrumento por persona (voz, batería, guitarra, bajo). Diez canciones con banda de fondo, que se escuchan y eligen en la ficha: tres propias con letra de cachondeo y siete de dominio público con nombre parodia. No se admiten melodías con derechos, ni retocadas |
 | Álbum | 32 vecinos que se consiguen con manías concretas y unas estadísticas con demasiados decimales. Se guarda en cada aparato |
