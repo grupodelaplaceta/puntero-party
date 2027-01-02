@@ -34,7 +34,7 @@ export class Room {
   players: Player[] = [];
   hostId = '';
   phase: Phase = 'lobby';
-  settings: Settings = { mode: 'quick', gameId: null, ruleset: 'ffa', duration: 120, rounds: 3, difficulty: 2 };
+  settings: Settings = { mode: 'quick', gameId: null, ruleset: 'ffa', duration: 120, rounds: 3, difficulty: 2, options: {} };
   round: RoundInfo | null = null;
   result: GameResult | null = null;
   standings: Standing[] = [];
@@ -205,6 +205,7 @@ export class Room {
     const modes: ModeId[] = ['quick', 'championship', 'ffa', 'teams', 'coop', 'survival', 'custom'];
     if (modes.includes(d.mode)) s.mode = d.mode;
     if (d.gameId === null || this.unlocked.includes(d.gameId)) s.gameId = d.gameId;
+    if (d.options && typeof d.options === 'object') for (const [id, v] of Object.entries(d.options).slice(0, 20)) { const o = this.games.get(id)?.meta.option; if (!o) continue; if (v === null) { const { [id]: _, ...rest } = s.options; s.options = rest; } else if (o.values.some((x) => x.id === v)) s.options = { ...s.options, [id]: v as string }; }
     if (['ffa', 'teams', 'coop', 'survival'].includes(d.ruleset)) s.ruleset = d.ruleset;
     if (d.duration !== undefined) s.duration = clamp(Math.round(num(d.duration, 120) / 30) * 30, 60, 300);
     if (d.rounds !== undefined) s.rounds = clamp(Math.round(num(d.rounds, 3)), 2, 8);
@@ -274,7 +275,7 @@ export class Room {
     for (const p of this.players) p.loaded = p.bot;
     this.game = g.create();
     this.game.init({
-      players: [...this.players], ruleset, duration, difficulty: this.settings.difficulty,
+      players: [...this.players], ruleset, duration, difficulty: this.settings.difficulty, option: this.settings.options[gameId],
       emit: (type, data) => this.io.to(this.code).emit('ev', type, data),
     });
     this.game.prepare();

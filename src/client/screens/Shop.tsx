@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import type { GameMeta } from '../../shared/types.ts';
 import { RULESET_NAMES } from '../../shared/types.ts';
 import { buzz, MENU, playMusic, sfx } from '../audio.ts';
-import { GAMES, loadClient } from '../kit.ts';
+import { GAMES, loadClient, loadPreview } from '../kit.ts';
 import { prefs } from '../prefs.ts';
 import { BUNDLES, buyBundle, buyGame, eur, PACKS, PAYMENTS, purchase, pz, quote, RATES, split, wallet, WEEK_MAX, weekLeft, type Bundle, type Pack, type PayId, type Receipt } from '../puks.ts';
 import { Btn, Icon, IconBtn } from '../ui.tsx';
@@ -42,8 +42,20 @@ const Cover = ({ g, state, onClick }: { g: GameMeta; state: 'chosen' | 'open' | 
     <Thumb id={g.id} /><strong>{g.name}</strong>{state === 'locked' && <span className="lock"><Puk n={g.price} size={17} /></span>}{state === 'chosen' && <span className="lock ok">Elegido</span>}
   </button>);
 
+/** Opción del juego (canción): se escucha y se elige. */
+function Options({ g, value, onSet }: { g: GameMeta; value?: string; onSet?(v: string | null): void }) {
+  const [live, setLive] = useState(''), stop = useRef<(() => void) | null>(null), turn = useRef(0);
+  const off = () => { turn.current++; stop.current?.(); stop.current = null; setLive(''); };
+  useEffect(() => () => { turn.current++; if (stop.current) { stop.current(); playMusic(MENU); } }, []);
+  const hear = (id: string) => { const same = live === id; off(); if (same) return playMusic(MENU); const me = turn.current; setLive(id); loadPreview(g.id).then((f) => { if (me === turn.current && f) stop.current = f(id); }); };
+  return (<><h3>{g.option!.label}</h3><div className="songs">
+    {onSet && <button type="button" className="song any" aria-pressed={value === undefined} onClick={() => { sfx('toggle'); onSet(null); }}><i className="ros" /><span><strong>Al azar</strong><small>Una distinta cada vez</small></span></button>}
+    {g.option!.values.map((v) => <div key={v.id} className={`song ${value === v.id ? 'on' : ''}`}><button type="button" className="hear" aria-label={`${live === v.id ? 'Parar' : 'Escuchar'} ${v.name}`} onClick={() => hear(v.id)}>{live === v.id ? <span className="eq"><i /><i /><i /></span> : <svg viewBox="0 0 24 24" aria-hidden><path d="M8 5l12 7-12 7z" fill="currentColor" /></svg>}</button><button type="button" className="name" aria-pressed={value === v.id} onClick={() => { if (!onSet) return hear(v.id); sfx('toggle'); onSet(v.id); if (live !== v.id) hear(v.id); }}><strong>{v.name}</strong><small>{v.text}</small></button>{value === v.id && <b>Elegida</b>}</div>)}
+  </div></>);
+}
+
 /** Ficha de un juego: el clip arranca solo; debajo, cómo se juega. */
-export function Detail({ g, chosen, host, open, fits, onPick, onShop, onClose }: { g: GameMeta; chosen: boolean; host: boolean; open: boolean; fits: boolean; onPick?(id: string): void; onShop(): void; onClose(): void }) {
+export function Detail({ g, chosen, host, open, fits, option, onOption, onPick, onShop, onClose }: { option?: string; onOption?(v: string | null): void; g: GameMeta; chosen: boolean; host: boolean; open: boolean; fits: boolean; onPick?(id: string): void; onShop(): void; onClose(): void }) {
   const w = useWallet(), [film, setFilm] = useState(false), [sure, setSure] = useState(false), mine = w.has(g.id), short = (g.price ?? 0) - w.puks, pack = BUNDLES.find((b) => b.id !== 'todo' && b.games.includes(g.id));
   const buy = () => { if (short > 0) return onShop(); if (!sure) { sfx('tap'); return setSure(true); } if (buyGame(g.id)) { sfx('win'); sfx('coin'); buzz([40, 40, 120]); } };
   return createPortal(
@@ -52,6 +64,7 @@ export function Detail({ g, chosen, host, open, fits, onPick, onShop, onClose }:
       <div className="det-txt">
         <h2>{g.name}</h2><p className="det-tag">{g.tagline}</p>
         <p className="det-meta"><span>{g.minPlayers > 1 ? `De ${g.minPlayers} a 8` : 'De 1 a 8'}</span><span>{g.duration < 120 ? `${g.duration} s` : `${g.duration / 60} min`.replace('.', ',')}</span><span>{g.price ? <Puk n={g.price} size={18} /> : 'Gratis'}</span></p>
+        {g.option && <Options g={g} value={option} onSet={onOption} />}
         <h3>Cómo se juega</h3>
         <ol className="det-how">{g.controls.map((c, i) => <li key={i}>{Icon[c.gesture]}<span>{c.text}</span></li>)}</ol>
         <h3>Qué hay que hacer</h3>
@@ -67,16 +80,18 @@ export function Detail({ g, chosen, host, open, fits, onPick, onShop, onClose }:
 }
 
 /** Galería de la sala: portadas pequeñas; al tocar una se abre su ficha. */
-export function Gallery({ current, host, unlocked, fits, onPick, onShop }: { current: string | null; host: boolean; unlocked: string[]; fits(g: GameMeta): boolean; onPick(id: string | null): void; onShop(): void }) {
+export function Gallery({ current, host, unlocked, fits, options, onOption, onPick, onShop }: { options: Record<string, string>; onOption(id: string, v: string | null): void; current: string | null; host: boolean; unlocked: string[]; fits(g: GameMeta): boolean; onPick(id: string | null): void; onShop(): void }) {
   const [view, setView] = useState<GameMeta | null>(null), ready = GAMES.filter((g) => unlocked.includes(g.id)).sort((a, b) => +fits(b) - +fits(a)), rest = GAMES.filter((g) => !unlocked.includes(g.id)).sort((a, b) => a.price! - b.price!);
   const see = (g: GameMeta) => { sfx('tap'); setView(g); };
+  const now = GAMES.find((g) => g.id === current);
   return (<>
+    {now?.option && <button type="button" className="nowopt" onClick={() => see(now)}><span>{now.option.label}</span><strong>{now.option.values.find((v) => v.id === options[now.id])?.name ?? 'Al azar'}</strong><em>Cambiar</em></button>}
     <div className="shelf" aria-label="Juegos listos">
       <button type="button" aria-pressed={!current} disabled={!host} className={`tile luck ${current ? '' : 'chosen'}`} onClick={() => { sfx('tap'); onPick(null); }}><i className="ros" /><strong>Al azar</strong></button>
       {ready.map((g) => <Cover key={g.id} g={g} state={current === g.id ? 'chosen' : fits(g) ? 'open' : 'nofit'} onClick={() => see(g)} />)}
     </div>
     {rest.length > 0 && <><div className="row between shelf-head"><span className="lab">Por conseguir</span><button type="button" className="tolink" onClick={() => { sfx('tap'); onShop(); }}>Ver paquetes</button></div><div className="shelf">{rest.map((g) => <Cover key={g.id} g={g} state="locked" onClick={() => see(g)} />)}</div></>}
-    {view && <Detail g={view} chosen={current === view.id} host={host} open={unlocked.includes(view.id)} fits={fits(view)} onPick={onPick} onShop={() => { setView(null); onShop(); }} onClose={() => setView(null)} />}
+    {view && <Detail g={view} chosen={current === view.id} host={host} open={unlocked.includes(view.id)} fits={fits(view)} option={options[view.id]} onOption={host && unlocked.includes(view.id) ? (v) => onOption(view.id, v) : undefined} onPick={onPick} onShop={() => { setView(null); onShop(); }} onClose={() => setView(null)} />}
   </>);
 }
 

@@ -48,10 +48,13 @@ export interface ClientGame {
 export type ClientGameFactory = () => ClientGame;
 
 const metas = import.meta.glob<{ default: GameMeta }>('../games/*/meta.ts', { eager: true });
-const clients = import.meta.glob<{ default: ClientGameFactory }>('../games/*/client.ts');
+const clients = import.meta.glob<{ default: ClientGameFactory; preview?(value: string): () => void }>('../games/*/client.ts');
 export const GAMES: GameMeta[] = Object.values(metas).map((m) => m.default);
 export const gameMeta = (id: string) => GAMES.find((g) => g.id === id)!;
 export const loadClient = async (id: string) => (await clients[`../games/${id}/client.ts`]()).default;
+
+/** Muestra de una opción (oír una canción). Devuelve cómo pararla. */
+export const loadPreview = async (id: string) => (await clients[`../games/${id}/client.ts`]()).preview;
 
 /* ---------- Ayudas para juegos ---------- */
 

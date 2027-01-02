@@ -6,7 +6,7 @@ const OK = 0.17, NAIL = 0.065, LATE = 0.42;
 class Hero extends Party<M> {
   protected title = { win: 'revienta la verbena', good: ['', '', ''], bad: '' }; private k = 0; private notes: Note[] = []; protected botSpeed = 2400;
   protected extra(_p: GamePlayer, _i: number) { return { st: new Uint8Array(0), next: 0, combo: 0, best: 0, nails: 0, hits: 0, star: 0, on: 0, hold: -1, held: 0, bot: -1 }; }
-  protected setup() { this.k = Number(process.env.TUNE ?? Math.floor(Math.random() * TUNES.length)); this.notes = chart(this.k, this.c.duration, this.diff); for (const m of this.men) m.st = new Uint8Array(this.notes.length); }
+  protected setup() { this.k = this.c.option !== undefined && TUNES[Number(this.c.option)] ? Number(this.c.option) : Math.floor(Math.random() * TUNES.length); this.notes = chart(this.k, this.c.duration, this.diff); for (const m of this.men) m.st = new Uint8Array(this.notes.length); }
   private mult(m: M) { return Math.min(4, 1 + Math.floor(m.combo / 10)) * (m.on > 0 ? 2 : 1); }
   protected tick(dt: number) {
     for (const m of this.men) {

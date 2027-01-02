@@ -128,3 +128,9 @@ test('tren: solo cuenta lo que se ve en la mira, con cargador y cadencia del ser
   for (let i = 0; i < 20; i++) { run(0.14); g.action('p0', 'fire', [0, 0.4, now]); } assert.ok(ev.filter((e) => e[0] === 'shot').length <= 15, 'hay que recargar'); g.action('p0', 'fire', ['x', null, Infinity]); g.action('p0', 'bomb', 7);
   g.spawn(1); run(11); assert.ok(g.hp < 100); g.hp = 0; assert.ok(g.isOver()); assert.equal(g.finish().stars, 0);
 });
+
+test('la canción la elige el anfitrión y llega al juego; lo inválido se ignora', async () => {
+  const [a] = await party(2); a.s.emit('settings', { mode: 'ffa', options: { hero: '6', voley: 'x', nada: '1' } }); await a.until((r) => r.settings.options.hero === '6'); assert.deepEqual(a.state.settings.options, { hero: '6' });
+  a.s.emit('settings', { options: { hero: '999' } }); a.s.emit('owned', ['hero']); await a.until((r) => r.unlocked.includes('hero')); a.s.emit('settings', { gameId: 'hero' }); a.s.emit('start', {}); await a.until((r) => r.phase === 'playing'); assert.equal((app.rooms.get(a.state.code) as any).game.k, 6);
+  a.s.emit('leave'); 
+});

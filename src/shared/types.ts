@@ -32,6 +32,8 @@ export interface GameMeta {
   minPlayers: number;
   /** Precio en Puks. Sin precio, es gratis. Basta con que lo tenga el anfitrión. */
   price?: number;
+  /** Una elección del anfitrión para este juego (canción, mapa…). Sin elegir, al azar. */
+  option?: { label: string; values: { id: string; name: string; text: string }[] };
   /** Rótulos del tráiler, uno por corte. */
   trailer?: string[];
   /** Colores de la tarjeta. */
@@ -63,6 +65,8 @@ export interface Settings {
   duration: number;
   rounds: number;
   difficulty: 1 | 2 | 3;
+  /** Opción elegida por juego. Sin entrada = al azar. */
+  options: Record<string, string>;
 }
 
 export interface RankRow {
@@ -111,6 +115,8 @@ export interface PointerInput { x: number; y: number; roll: number; extra: numbe
 export interface GamePlayer extends Readonly<PlayerInfo> { input: PointerInput }
 
 export interface ServerCtx {
+  /** Opción elegida por el anfitrión, si el juego tiene y no va al azar. */
+  option?: string;
   players: GamePlayer[];
   ruleset: Ruleset;
   duration: number;

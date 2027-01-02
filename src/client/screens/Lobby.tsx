@@ -72,7 +72,7 @@ export function Lobby({ room, onCalibrate, onSettings, onAlbum, onShop }: { onSh
 
       {s.mode !== 'championship' && <section className="block">
         <span className="lab">Juego</span>
-        <Gallery current={s.gameId} host={host} unlocked={room.unlocked} fits={(g) => !ruleset || s.mode === 'custom' || g.rulesets.includes(ruleset)} onPick={(gameId) => set({ gameId })} onShop={onShop} />
+        <Gallery current={s.gameId} host={host} unlocked={room.unlocked} fits={(g) => !ruleset || s.mode === 'custom' || g.rulesets.includes(ruleset)} options={s.options ?? {}} onOption={(id, v) => set({ options: { [id]: v } as Record<string, string> })} onPick={(gameId) => set({ gameId })} onShop={onShop} />
       </section>}
 
       <button type="button" className="albumbtn" onClick={() => { sfx('tap'); onAlbum(); }}><span>{VECINOS.slice(0, 5).map((v) => <Face key={v.id} look={v.look} color="#ffb800" size={44} mood="feliz" cls={album.got.includes(v.id) ? '' : 'dark'} />)}</span><strong>Álbum de vecinos</strong><b>{album.got.length}/{VECINOS.length}</b></button>
