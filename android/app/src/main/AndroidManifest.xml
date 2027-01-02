@@ -6,6 +6,7 @@
     <uses-feature android:name="android.hardware.sensor.gyroscope" android:required="false" />
     <application
         android:allowBackup="true"
+        android:enableOnBackInvokedCallback="true"
         android:icon="@mipmap/icono"
         android:label="@string/nombre"
         android:theme="@style/Juego"

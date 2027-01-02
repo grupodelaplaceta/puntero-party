@@ -120,7 +120,7 @@ class Principal : Activity() {
         if (web.url?.contains("/legal/") == true && web.canGoBack()) return web.goBack()
         web.evaluateJavascript("(()=>{const d=!!document.querySelector('.sheet[role=dialog],.trailer'),g=!document.querySelector('.home');if(d||g){dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));return true}return false})()") { if (it != "true") finish() }
     }
-    @Deprecated("Antes de Android 13") override fun onBackPressed() = atras()
+    @SuppressLint("GestureBackNavigation") @Deprecated("Antes de Android 13; después va el aviso de onCreate") override fun onBackPressed() = atras()
 
     override fun onPause() { super.onPause(); web.onPause() }
     override fun onResume() { super.onResume(); web.onResume() }
