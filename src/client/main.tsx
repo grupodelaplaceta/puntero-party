@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useLayoutEffect, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
 import './app.css';
 import { Bloom, useBloom } from './Bloom.tsx';
@@ -14,6 +14,7 @@ import './stage.ts';
 import { Icon, IconBtn } from './ui.tsx';
 import { Pair, startScreenLink } from './Pair.tsx';
 import { PointerUI } from './PointerUI.tsx';
+import { menuScale } from './stage.ts';
 import { PAD, SCREEN } from './role.ts';
 import { Calibrate } from './screens/Calibrate.tsx';
 import { Home } from './screens/Home.tsx';
@@ -30,6 +31,7 @@ function App() {
   const inMatch = !!room && room.phase !== 'lobby';
   const now = !room ? 'inicio' : !inMatch ? (calib ? 'calibrar' : 'sala') : room.phase === 'results' ? `resultado${room.round?.index}` : room.phase === 'final' ? 'podio' : `juego${room.round?.index}`;
   const { scene, data, cover } = useBloom(now, room), game = scene.startsWith('juego');
+  useLayoutEffect(() => menuScale(!data || scene === 'sala' || scene === 'inicio'), [scene, !data]);
   // Una sola canción de menú, sin cortes entre pantallas; cada juego trae la suya.
   const menu = useRef(false);
   useEffect(() => { if (game) menu.current = false; else if (!menu.current) { menu.current = true; playMusic(MENU); } }, [game]);
@@ -37,7 +39,7 @@ function App() {
   // El mando sigue activo tras una reconexión: avisar al servidor.
   const mine = room?.players.find((p) => p.id === net.me);
   // Menú desde el mando del PC o con Esc.
-  useEffect(() => { const open = () => setSheet((v) => !v), esc = (e: KeyboardEvent) => { if (e.key === 'Escape') open(); }; window.addEventListener('menu', open); window.addEventListener('keydown', esc); return () => { window.removeEventListener('menu', open); window.removeEventListener('keydown', esc); }; }, []);
+  useEffect(() => { const open = () => setSheet((v) => !v), esc = (e: KeyboardEvent) => { if (e.key !== 'Escape') return; const d = [...document.querySelectorAll<HTMLElement>('.sheet[role=dialog], .trailer')].pop(), b = d?.querySelector<HTMLElement>('[aria-label=Cerrar], .btn.hot, .btn.line'); if (b) b.click(); else open(); }; window.addEventListener('menu', open); window.addEventListener('keydown', esc); return () => { window.removeEventListener('menu', open); window.removeEventListener('keydown', esc); }; }, []);
   const armed = !!mine && mine.sensor !== 'none';
   if (SCREEN && (gyro.state !== 'none') !== armed) gyro.remote(armed);
   useEffect(() => { if (armed) setMouse(false); }, [armed]);

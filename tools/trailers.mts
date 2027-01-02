@@ -9,7 +9,7 @@ import { chromium } from 'playwright';
 import { T } from '../src/server/room.ts';
 import { TAN } from '../src/games/hojalata/track.ts';
 
-const S = 3, W = 640, H = 360, FF = process.env.FFMPEG ?? 'ffmpeg', OUT = 'public/media', TMP = process.env.TMPV ?? '/tmp/trailers';
+const S = Number(process.env.SLOW ?? 3), W = 640, H = 360, FF = process.env.FFMPEG ?? 'ffmpeg', OUT = 'public/media', TMP = process.env.TMPV ?? '/tmp/trailers';
 const real = Date.now.bind(Date), zero = real(); Date.now = () => zero + (real() - zero) / S;
 const { createApp } = await import('../src/server/index.ts');
 Object.assign(T, { introMin: 200, introMax: 9000, countdown: 200 });
@@ -40,7 +40,7 @@ async function shoot(id: string) {
   await cdp.send('Animation.enable'); await cdp.send('Animation.setPlaybackRate', { playbackRate: 1 / S });
   const room = [...app.rooms.values()][0] as any; await page.getByText('Preparar mi mando').click(); await page.getByText('Activar giroscopio').click({ timeout: 60000 }); await page.getByText('Este es mi centro').click({ timeout: 60000 }); await page.waitForSelector('.calib canvas'); await page.getByText('Saltar').click(); await page.waitForSelector('.lobby', { timeout: 60000 });
   const me = room.players[0]; me.owned = Object.keys(PLAN); for (let i = 0; i < p.bots; i++) room.players.push(room.make(['Tuerca', 'Chispa', 'Bujía', 'Pixel', 'Turbina', 'Muelle', 'Clavija'][i], room.freeColor(null), true, '', null));
-  room.applySettings({ mode: 'custom', gameId: id, ruleset: p.rules, duration: id === 'hojalata' ? 120 : 180, difficulty: p.diff });
+  room.applySettings({ mode: 'custom', gameId: id, ruleset: p.rules, duration: id === 'hojalata' ? 120 : 180, difficulty: p.diff, options: { hero: '1' } });
   const ev: { t: number; w: number; k: string }[] = [], to = room.io.to.bind(room.io); room.io.to = (c: string) => { const o = to(c); return new Proxy(o, { get: (x, k) => (k === 'emit' ? (n: string, type: string, d: any) => { if (n === 'ev') { const sub = type === 'do' ? d.a : d?.k, full = `${type}.${sub}`, w = p.score[full] ?? p.score[type]; if (w) ev.push({ t: (real() - born) / 1000, w: d?.id === me.id ? w * 1.6 : w, k: full }); } return o.emit(n, type, d); } : Reflect.get(x, k).bind?.(x) ?? Reflect.get(x, k)) }); };
   room.startMatch(true);
   while (!room.game || !['countdown', 'playing'].includes(room.phase)) await wait(50);

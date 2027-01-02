@@ -4,8 +4,10 @@
  *  - Horizontal: el juego ocupa toda la pantalla y los botones flotan encima.
  */
 export const isPortrait = () => innerHeight > innerWidth * 0.95;
-/** En pantallas grandes todo crece a la vez: la interfaz se dibuja como en un móvil horizontal y se amplía. */
-export const scale = () => (isPortrait() ? 1 : Math.max(1, Math.min(innerHeight / 540, innerWidth / 960)));
+let menus = true;
+/** En partida, la interfaz se dibuja como en un móvil horizontal y se amplía. En los menús de un ordenador, a tamaño de escritorio: caben dos columnas. */
+export const scale = () => (isPortrait() ? 1 : menus ? Math.max(1, Math.min(innerHeight / 780, innerWidth / 1280)) : Math.max(1, Math.min(innerHeight / 540, innerWidth / 960)));
+export function menuScale(on: boolean) { if (on === menus) return; menus = on; apply(); window.dispatchEvent(new Event('stage')); }
 
 /** Tamaño de la pantalla de juego (no del móvil). */
 export function viewSize() {

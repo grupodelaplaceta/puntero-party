@@ -41,7 +41,7 @@ export function drawFace(g: G, l: Look, m: Mood, shut = false) {
 
 /** Cabeza entera en 2D, para la sala, los resultados y los clientes de la cocina. Cabe en ±150. */
 export function drawHead(g: G, l: Look, color: string, m: Mood) {
-  const H = l.hair, S = l.style, cap = S === 6, out = (f: () => void, fill: string, w = 8) => { g.beginPath(); f(); g.lineWidth = w; g.strokeStyle = INK; g.lineJoin = 'round'; g.stroke(); g.fillStyle = fill; g.fill(); }, O = (x: number, y: number, r: number, f: string, ry = r) => out(() => g.ellipse(x, y, r, ry, 0, 0, 7), f);
+  const H = l.hair, S = l.style, cap = S === 6, out = (f: () => void, fill: string) => { g.beginPath(); f(); g.fillStyle = fill; g.fill(); }, O = (x: number, y: number, r: number, f: string, ry = r) => out(() => g.ellipse(x, y, r, ry, 0, 0, 7), f);
   if (S === 1) for (let i = 0; i < 11; i++) { const a = Math.PI * (0.94 + i * 0.112); O(Math.cos(a) * 98, Math.sin(a) * 92, 33, H); }
   if (S === 2) for (const s of [-1, 1]) O(s * 117, 22, 32, H, 42);
   if (S === 3) O(0, -117, 36, H);
@@ -56,7 +56,7 @@ export function drawHead(g: G, l: Look, color: string, m: Mood) {
     out(() => { g.moveTo(-103, -12); g.bezierCurveTo(-112, -132, 112, -132, 103, -12); if (cap) g.quadraticCurveTo(0, -58, -103, -12); else if (S === 4) { g.lineTo(70, -48); g.lineTo(40, -38); g.lineTo(16, -56); g.lineTo(-18, -40); g.lineTo(-46, -56); g.lineTo(-76, -40); } else if (S === 3 || S === 2) g.bezierCurveTo(66, -70, -66, -70, -103, -12); else { g.bezierCurveTo(84, -44, 46, -48, 26, -62); g.bezierCurveTo(-10, -36, -66, -38, -103, -12); } g.closePath(); }, f);
     if (S === 4) out(() => { g.moveTo(-60, -92); g.lineTo(-44, -140); g.lineTo(-16, -106); g.lineTo(12, -148); g.lineTo(30, -106); g.lineTo(66, -132); g.lineTo(70, -82); }, H);
     if (cap) { out(() => { g.moveTo(-72, -40); g.quadraticCurveTo(0, -80, 72, -40); g.quadraticCurveTo(0, -24, -72, -40); }, '#ffffff'); O(0, -107, 11, '#ffffff'); }
-    else if (l.extra === 4) out(() => { g.moveTo(-101, -32); g.quadraticCurveTo(0, -102, 101, -32); g.lineTo(99, -52); g.quadraticCurveTo(0, -124, -99, -52); g.closePath(); }, color, 7);
+    else if (l.extra === 4) out(() => { g.moveTo(-101, -32); g.quadraticCurveTo(0, -102, 101, -32); g.lineTo(99, -52); g.quadraticCurveTo(0, -124, -99, -52); g.closePath(); }, color);
   }
   g.save(); g.translate(0, 20); drawFace(g, l, m); g.restore();
 }

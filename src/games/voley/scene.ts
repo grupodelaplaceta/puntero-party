@@ -66,7 +66,7 @@ export function makePlaza(scene: T.Scene, low: boolean) {
 
   // vecinos
   const n = low ? 36 : 60, seat = Array.from({ length: n }, (_, i) => { const s = i % 2 ? 1 : -1, row = Math.floor(i / 2) % 2, k = Math.floor(i / 4); return { x: s * (7.7 + row * 1.3), z: (k / (n / 4)) * 21 - 10.5 + row * 0.5 + Math.random() * 0.3, y: row * 0.5, r: s > 0 ? -Math.PI / 2 : Math.PI / 2, p: Math.random() * 6 }; });
-  const fans = makeCrowd(seat, ['#ff8f7f', '#4fd6c8', '#ffc94f', '#b79bff', '#ff9fcb', '#ffffff'], !low); scene.add(fans.group); const blobs = new Blobs(n); scene.add(blobs.mesh); seat.forEach((s, i) => blobs.set(i, s.x, s.y + 0.02, s.z, 1.1));
+  const fans = makeCrowd(seat, ['#ff8f7f', '#4fd6c8', '#ffc94f', '#b79bff', '#ff9fcb', '#ffffff']); scene.add(fans.group); const blobs = new Blobs(n); scene.add(blobs.mesh); seat.forEach((s, i) => blobs.set(i, s.x, s.y + 0.02, s.z, 1.1));
   for (const s of [-1, 1]) scene.add(new T.Mesh(box(1.5, 0.5, 23, '#9a6ee0', [s * 9.1, 0.22, 0]), new T.MeshLambertMaterial({ vertexColors: true, flatShading: true })));
   return { tex, update: fans.update };
 }

@@ -1,4 +1,3 @@
-import { INK } from './avatar.ts';
 /**
  * Las manos de colores: un guante por persona. Salen en menús y juegos.
  * `punta` señala (el origen es la yema), `abre` palma abierta, `puño` agarra, `uve` para las fotos.
@@ -12,11 +11,11 @@ const SHAPE: Record<HandPose, F[]> = {
   puño: [[0, 7, 0, 10, 37], [-11, -6, -11, -7, 14], [1, -9, 1, -10, 15], [12, -5, 12, -6, 13], [-14, 9, -5, 5, 12]],
   uve: [[0, 10, 0, 13, 35], [-7, 1, -13, -19, 14], [6, 1, 12, -19, 14], [14, 9, 13, 7, 11], [-12, 13, 0, 9, 12]],
 };
-/** Guante gordito: borde blanco para que se vea sobre todo, contorno fino y un brillo. */
+/** Guante gordito: borde blanco para que se vea sobre todo y un brillo. */
 export function drawHand(g: G, color: string, pose: HandPose, x: number, y: number, s = 1, rot = 0, flip = false) {
   const l = SHAPE[pose]; g.save(); g.translate(x, y); g.rotate(rot); g.scale(flip ? -s : s, s); if (pose === 'punta') g.translate(7, 24); g.lineCap = g.lineJoin = 'round';
   const run = (c: string, more: number) => { g.strokeStyle = c; for (const [a, b, u, v, w] of l) { g.lineWidth = w + more; g.beginPath(); g.moveTo(a, b); g.lineTo(u, v === b && u === a ? v + 0.01 : v); g.stroke(); } };
-  run('#ffffff', 11); run(INK, 5.5); run(color, 0);
+  run('#ffffff', 7); run(color, 0);
   g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(1, 27, 13, 4.6, 0, 0, 7); g.fill(); g.globalAlpha *= 0.55; const [a, b, u, v] = l[pose === 'abre' ? 2 : 1]; g.strokeStyle = '#ffffff'; g.lineWidth = 3.6; g.beginPath(); g.moveTo(u - 3.2, v + 1); g.lineTo(u + (a - u) * 0.5 - 3.2, v + (b - v) * 0.5 + 1.5); g.stroke(); g.restore();
 }
 const urls = new Map<string, string>();

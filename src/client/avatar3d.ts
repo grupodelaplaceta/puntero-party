@@ -52,9 +52,9 @@ function faceTexture(l: Look, m: Mood, shut = false) { const c = document.create
 
 export interface Doll { g: T.Group; body: T.Group; head: T.Group; arms: T.Object3D[]; legs: T.Object3D[]; mood(m: Mood): void; update(dt: number): void; dispose(): void }
 /** Muñeco articulado. Mide unas 1,9 unidades; mira hacia +z. */
-export function makeDoll(look: number, shirt: string, color: string, ink = true): Doll {
-  const l = lookOf(look), mat = toon(), line = inkMaterial(0.028), g = new T.Group(), body = new T.Group(), head = new T.Group(), trash: { dispose(): void }[] = [mat, line];
-  const add = (l2: T.BufferGeometry[], to: T.Object3D, p: [number, number, number] = [0, 0, 0]) => { const geo = fuse(l2), o = new T.Group(); o.position.set(...p); o.add(new T.Mesh(geo, mat)); trash.push(geo); if (ink) { const e = inkGeometry(geo); trash.push(e); o.add(new T.Mesh(e, line)); } to.add(o); return o; };
+export function makeDoll(look: number, shirt: string, color: string): Doll {
+  const l = lookOf(look), mat = toon(), g = new T.Group(), body = new T.Group(), head = new T.Group(), trash: { dispose(): void }[] = [mat];
+  const add = (l2: T.BufferGeometry[], to: T.Object3D, p: [number, number, number] = [0, 0, 0]) => { const geo = fuse(l2), o = new T.Group(); o.position.set(...p); o.add(new T.Mesh(geo, mat)); trash.push(geo); to.add(o); return o; };
   g.add(body); body.add(head); head.position.y = 1.42;
   add([pill(0.245, 0.2, shirt, [0, 0.83, 0], [1.05, 1, 0.9]), orb(0.268, '#3c2a78', [0, 0.6, 0], [1.03, 0.66, 0.92], 16), part(new T.TorusGeometry(0.13, 0.035, 6, 16), '#ffffff', [0, 1.05, 0.02], [1, 1, 1], [Math.PI / 2, 0, 0])], body);
   add([...headParts(l), ...hairParts(l, color)], head);
@@ -75,11 +75,11 @@ export function makeDoll(look: number, shirt: string, color: string, ink = true)
 }
 
 /** Público: muchos muñecos en pocas llamadas de dibujo. Cada uno salta, se gira y levanta los brazos. */
-export function makeCrowd(seats: { x: number; y: number; z: number; r: number; p: number }[], colors: string[], ink: boolean) {
-  const n = seats.length, mat = toon(), line = inkMaterial(0.032), group = new T.Group(), o = new T.Object3D(), k = new T.Matrix4(), col = new T.Color(), looks = Array.from({ length: 7 }, (_, i) => lookOf(i * 37 + 11));
-  const inst = (g: T.BufferGeometry, count: number, m: T.Material = mat, edge = ink) => { const a = [new T.InstancedMesh(g, m, count)]; if (edge) a.push(new T.InstancedMesh(inkGeometry(g), line, count)); a.forEach((x) => { x.frustumCulled = false; group.add(x); }); return a; };
-  const torso = inst(fuse([pill(0.27, 0.34, '#ffffff', [0, 0.42, 0], [1, 1, 0.9])]), n), arms = [-1, 1].map((s) => inst(fuse([pill(0.085, 0.2, '#ffffff', [0, -0.13, 0]), orb(0.115, '#ffe0c4', [0, -0.34, 0], [1, 1, 1], 10)]).applyMatrix4(k.makeTranslation(s * 0.01, 0, 0)), n, mat, false));
-  const kinds = looks.map((l, i) => { const mine = seats.map((_, j) => j).filter((j) => j % looks.length === i); return { mine, head: inst(fuse([...headParts(l), ...hairParts(l, colors[i % colors.length])]), mine.length), calm: inst(faceGeometry(), mine.length, new T.MeshBasicMaterial({ map: faceTexture(l, 'bien'), transparent: true, depthWrite: false }), false)[0], glad: inst(faceGeometry(), mine.length, new T.MeshBasicMaterial({ map: faceTexture(l, 'feliz'), transparent: true, depthWrite: false }), false)[0] }; });
+export function makeCrowd(seats: { x: number; y: number; z: number; r: number; p: number }[], colors: string[]) {
+  const n = seats.length, mat = toon(), group = new T.Group(), o = new T.Object3D(), k = new T.Matrix4(), col = new T.Color(), looks = Array.from({ length: 7 }, (_, i) => lookOf(i * 37 + 11));
+  const inst = (g: T.BufferGeometry, count: number, m: T.Material = mat) => { const a = [new T.InstancedMesh(g, m, count)]; a.forEach((x) => { x.frustumCulled = false; group.add(x); }); return a; };
+  const torso = inst(fuse([pill(0.27, 0.34, '#ffffff', [0, 0.42, 0], [1, 1, 0.9])]), n), arms = [-1, 1].map((s) => inst(fuse([pill(0.085, 0.2, '#ffffff', [0, -0.13, 0]), orb(0.115, '#ffe0c4', [0, -0.34, 0], [1, 1, 1], 10)]).applyMatrix4(k.makeTranslation(s * 0.01, 0, 0)), n));
+  const kinds = looks.map((l, i) => { const mine = seats.map((_, j) => j).filter((j) => j % looks.length === i); return { mine, head: inst(fuse([...headParts(l), ...hairParts(l, colors[i % colors.length])]), mine.length), calm: inst(faceGeometry(), mine.length, new T.MeshBasicMaterial({ map: faceTexture(l, 'bien'), transparent: true, depthWrite: false }))[0], glad: inst(faceGeometry(), mine.length, new T.MeshBasicMaterial({ map: faceTexture(l, 'feliz'), transparent: true, depthWrite: false }))[0] }; });
   for (let i = 0; i < n; i++) { col.set(colors[(i * 5 + 2) % colors.length]); torso[0].setColorAt(i, col); arms.forEach((a) => a[0].setColorAt(i, col)); }
   return { group, update(t: number, joy: number) {
     const at = (i: number) => { const s = seats[i], j = Math.abs(Math.sin(t * (joy > 0 ? 9 : 2.1) + s.p)); return { s, y: s.y + j * (0.05 + joy * 0.5), lean: Math.sin(t * 1.6 + s.p) * 0.1, sq: 1 + (j - 0.5) * (0.05 + joy * 0.12) }; };

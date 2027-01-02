@@ -70,7 +70,7 @@ export function Lobby({ room, onCalibrate, onSettings, onAlbum, onShop }: { onSh
         <p className="code-sub">{MODE_HINT[s.mode]}</p>
       </section>
 
-      {s.mode !== 'championship' && <section className="block">
+      {s.mode !== 'championship' && <section className="block games">
         <span className="lab">Juego</span>
         <Gallery current={s.gameId} host={host} unlocked={room.unlocked} fits={(g) => !ruleset || s.mode === 'custom' || g.rulesets.includes(ruleset)} people={room.players.length} level={s.difficulty} onLevel={(difficulty) => set({ difficulty })} options={s.options ?? {}} onOption={(id, v) => set({ options: { [id]: v } as Record<string, string> })} onPick={(gameId) => set({ gameId })} onShop={onShop} />
       </section>}

@@ -48,7 +48,7 @@ export default function create(): ClientGame {
     const hullC = c.round.ruleset === 'teams' && p ? TEAM_COLORS[p.team] : color;
     const hg = keep(shipGeometry(hullC)); g.add(new T.Mesh(hg, wood)); if (!c.lowQuality || id === c.meId) g.add(new T.Mesh(keep(inkGeometry(hg)), line));
     const sails = new T.Mesh(keep(sailGeometry(hullC)), cloth), flag = new T.Mesh(keep(flagGeometry(color)), cloth); g.add(sails, flag);
-    const cap = makeDoll(p?.look ?? 0, color, color, !c.lowQuality); cap.g.position.set(0, 2.55, -3.3); cap.g.scale.setScalar(1.5); g.add(cap.g); junk.push(cap); cap.arms.forEach((a, i) => { a.rotation.x = -1.2; a.rotation.z = i ? -0.15 : 0.15; });
+    const cap = makeDoll(p?.look ?? 0, color, color); cap.g.position.set(0, 2.55, -3.3); cap.g.scale.setScalar(1.5); g.add(cap.g); junk.push(cap); cap.arms.forEach((a, i) => { a.rotation.x = -1.2; a.rotation.z = i ? -0.15 : 0.15; });
     const shield = new T.Mesh(keep(new T.IcosahedronGeometry(6.6, 1)), keep(new T.MeshBasicMaterial({ color: '#8ff5ff', transparent: true, opacity: 0.2, depthWrite: false, wireframe: false })));
     shield.add(new T.Mesh(shield.geometry, keep(new T.MeshBasicMaterial({ color: '#d5fcff', wireframe: true, transparent: true, opacity: 0.35 })))); shield.position.y = 2; shield.scale.y = 0.8; g.add(shield);
     scene.add(g);

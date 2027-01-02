@@ -22,7 +22,7 @@ export function PointerUI({ color }: { color: string }) {
       mark(ok);
       // Apuntar arriba o abajo del todo desplaza la lista; a los lados, las fichas.
       const chips = el?.closest<HTMLElement>('.chips'); if (chips && Math.abs(x) > 0.6) chips.scrollLeft += Math.sign(x) * (Math.abs(x) - 0.6) * 1500 * dt;
-      const all = document.querySelectorAll<HTMLElement>('.sheet, .scroll'), box = all[all.length - 1]; if (box && Math.abs(y) > 0.72) box.scrollTop -= Math.sign(y) * (Math.abs(y) - 0.72) * 2600 * dt;
+      const all = [...document.querySelectorAll<HTMLElement>('.sheet, .scroll, .det-txt')].filter((e) => e.scrollHeight > e.clientHeight + 4 && getComputedStyle(e).overflowY !== 'visible'), box = all[all.length - 1]; if (box && Math.abs(y) > 0.72) box.scrollTop -= Math.sign(y) * (Math.abs(y) - 0.72) * 2600 * dt;
     };
     raf = requestAnimationFrame(frame);
     ui.on = true;

@@ -23,7 +23,7 @@ export default function create(): ClientGame {
 
   function man(id: string): View {
     const o = men.get(id); if (o) return o;
-    const p = c.player(id), r = makeDoll(p?.look ?? 0, TEAM_COLORS[p?.team ?? 0], p?.color ?? '#fff', !c.lowQuality || id === c.meId); scene.add(r.g);
+    const p = c.player(id), r = makeDoll(p?.look ?? 0, TEAM_COLORS[p?.team ?? 0], p?.color ?? '#fff'); scene.add(r.g);
     const tag = h('b', 'vo-tag', id === c.meId ? '' : p?.name ?? '', ui.tags); tag.style.background = p?.color ?? '#fff';
     const v: View = { ...r, sq: 0, air: false, x: 0, z: 0, sp: 0, face: p?.team ? Math.PI : 0, run: 0, hit: 0, kind: '', jump: 0, tag }; men.set(id, v); return v;
   }
