@@ -1,4 +1,4 @@
-import { drum, playMusic, voice, type Drum } from '../../client/audio.ts';
+import { drum, playMusic, sfx, voice, type Drum } from '../../client/audio.ts';
 import { stepLen, TUNES, type Style, type Tune } from './chart.ts';
 /** La banda de fondo: batería, percusión, bajo, guitarra y colchón según el estilo, con redobles y partes que van creciendo. */
 type Row = [Drum, string, number];
@@ -17,6 +17,7 @@ const G: Record<Style, Groove> = {
 /** Toca un paso (semicorchea). `guide` es lo fuerte que suena la melodía por su cuenta. */
 export function playStep(T: Tune, i: number, at: number, guide: number, light = false) {
   const s = stepLen(T), b = Math.floor(i / 16), p = i % 16, g = G[T.style], bar = b % (T.lead.length / 16), cho = T.chorus !== undefined && bar >= T.chorus, full = T.chorus === undefined ? b >= 2 : cho || bar >= 2, big = T.chorus === undefined ? b >= 8 : cho, chord = T.chords[Math.floor((i % T.lead.length) / 8)], fill = b % 4 === 3 && p >= 12, r = chord.root > 6 ? chord.root - 12 : chord.root, tri = [r + 13, r + 13 + chord.third, r + 20];
+  if (T.gag && bar % 4 === 3 && p === 8) setTimeout(() => sfx(T.gag!, { vol: 0.8 }), Math.max(0, at * 1000));
   // Parón: calla la banda y queda la gente.
   if (p >= 8 && T.breaks?.includes(bar)) { if (p === 8 || p === 12) { drum('eh', at, 1); drum('palma', at, 1); drum('bombo', at, 1); } if (p === 14 || p === 15) drum('caja', at, 0.7); if (p === 8) tri.forEach((q) => voice('metal', q + 12, T.root, s, at, 1)); return; }
   for (const [d, row, v] of g.base) { const k = on(row, p); if (k && !(fill && (d === 'caja' || d === 'palma'))) drum(d, at, k * v); }
