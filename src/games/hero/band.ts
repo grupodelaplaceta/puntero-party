@@ -16,9 +16,13 @@ const G: Record<Style, Groove> = {
 };
 /** Toca un paso (semicorchea). `guide` es lo fuerte que suena la melodía por su cuenta. */
 export function playStep(T: Tune, i: number, at: number, guide: number, light = false) {
-  const s = stepLen(T), b = Math.floor(i / 16), p = i % 16, g = G[T.style], full = b >= 2, big = b >= 8, chord = T.chords[Math.floor((i % T.lead.length) / 8)], fill = b % 4 === 3 && p >= 12, r = chord.root > 6 ? chord.root - 12 : chord.root, tri = [r + 13, r + 13 + chord.third, r + 20];
+  const s = stepLen(T), b = Math.floor(i / 16), p = i % 16, g = G[T.style], bar = b % (T.lead.length / 16), cho = T.chorus !== undefined && bar >= T.chorus, full = T.chorus === undefined ? b >= 2 : cho || bar >= 2, big = T.chorus === undefined ? b >= 8 : cho, chord = T.chords[Math.floor((i % T.lead.length) / 8)], fill = b % 4 === 3 && p >= 12, r = chord.root > 6 ? chord.root - 12 : chord.root, tri = [r + 13, r + 13 + chord.third, r + 20];
+  // Parón: calla la banda y queda la gente.
+  if (p >= 8 && T.breaks?.includes(bar)) { if (p === 8 || p === 12) { drum('eh', at, 1); drum('palma', at, 1); drum('bombo', at, 1); } if (p === 14 || p === 15) drum('caja', at, 0.7); if (p === 8) tri.forEach((q) => voice('metal', q + 12, T.root, s, at, 1)); return; }
   for (const [d, row, v] of g.base) { const k = on(row, p); if (k && !(fill && (d === 'caja' || d === 'palma'))) drum(d, at, k * v); }
   if (full) for (const [d, row, v] of g.full) { const k = on(row, p); if (k && !(light && d === 'shaker') && (d !== 'pito' || b % 4 === 0)) drum(d, at, k * v); }
+  // Estribillo: entra todo.
+  if (cho) { if (T.style === 'balada') { if (p % 4 === 0) drum('bombo', at, 0.8); if (p % 4 === 2) drum('abierto', at, 0.6); if (p % 2 === 0) tri.forEach((q, j) => voice('guitarra', q + (p % 4 ? 12 : 0), T.root, s * 1.8, at + j * 0.008, 0.6)); } if (T.style === 'rumba' && p % 2 === 1 && p > 4) voice('guitarra', [tri[2], r + 25, tri[1] + 12, tri[2] + 12][(p >> 1) % 4], T.root, s * 1.5, at, 0.9); if (T.brass && on(T.brass, p)) tri.forEach((q) => voice('metal', q + 12, T.root, s * 1.6, at, 1.1)); if (p === 0 && bar % 4 === 0) drum('eh', at, 0.8); }
   if (fill) { drum(g.fill, at, 0.55 + (p - 12) * 0.14, 1 - (p - 12) * 0.13); drum(g.fill, at + s / 2, 0.45, 0.95 - (p - 12) * 0.13); } if (p === 0 && b % 4 === 0) drum('crash', at, b ? 0.9 : 0.6);
   const n = g.bass[p]; if (n !== '.') voice('bajo', r + 1 + (n === 'q' ? 7 : n === 'o' ? 12 : 0), T.root, s * 1.7, at, 1);
   const k = on(g.strum || '.', p); if (k) tri.forEach((q, j) => voice('guitarra', q, T.root, k < 0.5 ? s * 0.4 : s * 1.9, at + j * 0.009, k)); if (g.arp && p % 2 === 0) voice('guitarra', [...tri, r + 25][[0, 1, 2, 3, 2, 1, 2, 1][(p / 2) % 8]], T.root, s * 3.6, at, 0.95);

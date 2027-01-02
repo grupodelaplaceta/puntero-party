@@ -191,9 +191,11 @@ function band() {
   // Sin música, la canción se oye bajita igualmente: en un juego de ritmo hace falta.
   bandBus.gain.value = prefs.music ? prefs.music * 0.78 : prefs.sound * 0.3; return bandBus;
 }
-export type Drum = 'bombo' | 'surdo' | 'caja' | 'aro' | 'plato' | 'abierto' | 'crash' | 'palma' | 'shaker' | 'pandero' | 'conga' | 'tom' | 'tamborim' | 'cencerro' | 'pito';
+export type Drum = 'bombo' | 'surdo' | 'caja' | 'aro' | 'plato' | 'abierto' | 'crash' | 'palma' | 'shaker' | 'pandero' | 'conga' | 'tom' | 'tamborim' | 'cencerro' | 'pito' | 'eh';
 export function drum(k: Drum, at: number, v = 1, tune = 1) {
   const o = band(); if (!o) return; const t = Math.max(0, at); v *= 0.9;
+  if (k === 'eh') { // Gente gritando: varias voces con formantes de «e».
+    const T = ac!.currentTime + t; for (const f of [185, 208, 262, 311]) { const q = ac!.createOscillator(), at2 = T + Math.random() * 0.025; q.type = 'sawtooth'; q.frequency.setValueAtTime(f * 0.92, at2); q.frequency.linearRampToValueAtTime(f * 1.06, at2 + 0.06); q.frequency.linearRampToValueAtTime(f * 0.9, at2 + 0.24); for (const [hz, a] of [[560, 0.3], [1850, 0.2], [2600, 0.08]]) { const b = ac!.createBiquadFilter(), g = ac!.createGain(); b.type = 'bandpass'; b.frequency.value = hz; b.Q.value = 5; g.gain.setValueAtTime(0.0001, at2); g.gain.linearRampToValueAtTime(a * v, at2 + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, at2 + 0.25); q.connect(b).connect(g).connect(o); } q.start(at2); q.stop(at2 + 0.27); } return; }
   if (k === 'bombo') { tone(165, 44, 0.24, 'sine', 0.95 * v, t, o); hiss(3200, 0.012, 0.25 * v, 'highpass', t, 3200, o); } else if (k === 'surdo') tone(92, 58, 0.42, 'sine', 0.9 * v, t, o);
   else if (k === 'caja') { tone(235 * tune, 165 * tune, 0.11, 'triangle', 0.42 * v, t, o); hiss(2600, 0.17, 0.5 * v, 'highpass', t, 1700, o); } else if (k === 'aro') { tone(1750, 1500, 0.025, 'square', 0.16 * v, t, o); hiss(2400, 0.03, 0.3 * v, 'bandpass', t, 2000, o); }
   else if (k === 'plato') hiss(8200, 0.045, 0.2 * v, 'highpass', t, 8200, o); else if (k === 'abierto') hiss(7200, 0.2, 0.22 * v, 'highpass', t, 7800, o); else if (k === 'crash') { hiss(5200, 1.2, 0.3 * v, 'highpass', t, 7000, o); }
