@@ -62,3 +62,7 @@ Ahora la cartera vive en cada aparato (`src/client/puks.ts`) y el servidor se f�
 La emulación no sustituye a un teléfono. Lista para la primera prueba real: [docs/prueba-en-moviles.md](docs/prueba-en-moviles.md).
 
 Para añadir un juego: [docs/nuevo-minijuego.md](docs/nuevo-minijuego.md).
+
+## Cobros, app de Android y textos legales
+
+Ver [docs/PAGOS.md](docs/PAGOS.md).

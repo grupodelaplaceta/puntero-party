@@ -11,3 +11,7 @@ services:
     envVars:
       - { key: NODE_VERSION, value: "22" }
       - { key: PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD, value: "1" }
+      # Cobros. Sin estas claves la tienda es de prueba. Se escriben en Render, nunca aquí. Ver docs/PAGOS.md
+      - { key: PLACETA_API_KEY, sync: false }
+      - { key: PLACETA_IBAN, sync: false }
+      - { key: GOOGLE_PLAY_JSON, sync: false }

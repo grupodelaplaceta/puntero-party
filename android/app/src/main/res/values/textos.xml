@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nombre">Puntero Party</string>
+    <string name="sin_red">No hay conexión con el juego</string>
+    <string name="otra_vez">Probar otra vez</string>
+    <color name="fondo">#1B2FE0</color>
+    <style name="Juego" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/fondo</item>
+        <item name="android:colorBackground">@color/fondo</item>
+    </style>
+</resources>

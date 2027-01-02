@@ -53,6 +53,7 @@ export function Home() {
         {invited ? <Btn cls="line" disabled={busy} onClick={() => go(true)}>Crear otra sala</Btn> : join}
       </div>
       <p className="house"><i className="ros" />Un juego de La Placeta</p>
+      <nav className="legal" aria-label="Textos legales"><a href="/legal/aviso.html" target="_blank" rel="noopener">Aviso legal</a><a href="/legal/privacidad.html" target="_blank" rel="noopener">Privacidad</a><a href="/legal/condiciones.html" target="_blank" rel="noopener">Condiciones</a></nav>
     </div></div>
   );
 }

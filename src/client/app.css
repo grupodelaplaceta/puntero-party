@@ -293,3 +293,9 @@ h1, h2, h3 { font-family: var(--display); font-weight: 400; text-wrap: balance; 
 }
 .maker-top .chip { background: #ffffff; color: #0d1670; min-height: 48px; padding: 0 22px; font-weight: 800; }
 .sheet:has(.maker) { background: #1b2fe0; } .piece button { background: #ffffff2e; }
+
+/* Cobros de verdad y textos legales */
+.payform { display: grid; gap: 12px; } .payform label { display: grid; gap: 6px; font-weight: 750; font-size: 15px; } .payform input { min-height: 52px; padding: 0 16px; border-radius: 15px; border: 0; background: #fff; color: #1a1040; font: 700 18px var(--body, inherit); text-transform: uppercase; } .payform input::placeholder { color: #6b6590; }
+.paybad { background: #fff; color: #b3141f; border-radius: 12px; padding: 10px 14px; font-weight: 700; font-size: 15px; } .terms { font-size: 13.5px; line-height: 1.4; color: var(--ice); } .terms a { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
+.payact { min-width: 0; } .paycode { display: grid; min-width: 0; gap: 2px; width: 100%; padding: 14px 10px; border-radius: 18px; background: #e6ff3a; color: #250e62; text-align: center; } .paycode strong { font: 400 clamp(12px, 4.2vw, 24px) var(--display); white-space: nowrap; } .paycode small { font-weight: 700; font-size: 14px; } .waiting { font-weight: 750; font-variant-numeric: tabular-nums; }
+.legal { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 14px; } .legal a { min-height: 44px; display: inline-flex; align-items: center; color: var(--ice); font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }

@@ -35,5 +35,6 @@ export function SettingsSheet({ onClose, onRecalibrate, match }: { match?: { hos
         <Stepper<typeof prefs.quality> label="Gráficos" values={[['baja', 'Ligeros'], ['auto', 'Auto'], ['alta', 'Altos']]} value={prefs.quality} onChange={(quality) => setPrefs({ quality })} />
       </div>
       {onRecalibrate && !SCREEN && <div className="row"><Btn onClick={onRecalibrate}>Calibrar el mando</Btn></div>}
+      <nav className="legal" aria-label="Textos legales"><a href="/legal/aviso.html" target="_blank" rel="noopener">Aviso legal</a><a href="/legal/privacidad.html" target="_blank" rel="noopener">Privacidad</a><a href="/legal/condiciones.html" target="_blank" rel="noopener">Condiciones</a></nav>
     </div></div>);
 }

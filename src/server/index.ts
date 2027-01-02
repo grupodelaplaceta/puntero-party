@@ -5,6 +5,7 @@ import { networkInterfaces } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Server } from 'socket.io';
+import { pagos, type Entorno } from './pagos.ts';
 import { loadGames } from './registry.ts';
 import { Room, cleanName } from './room.ts';
 
@@ -14,10 +15,11 @@ const MIME: Record<string, string> = {
   '.woff2': 'font/woff2', '.woff': 'font/woff', '.webp': 'image/webp', '.mp4': 'video/mp4', '.webmanifest': 'application/manifest+json',
 };
 
-function serve(req: http.IncomingMessage, res: http.ServerResponse) {
+function serve(req: http.IncomingMessage, res: http.ServerResponse, cobros: ReturnType<typeof pagos>) {
   let p: string;
   try { p = decodeURIComponent(new URL(req.url ?? '/', 'http://x').pathname); } catch { res.writeHead(400).end(); return; }
   if (p === '/salud') { res.writeHead(200, { 'content-type': 'text/plain' }).end('ok'); return; }
+  if (p.startsWith('/api/pagos/')) { void cobros(req, res, p.slice(10)); return; }
   let file = path.join(DIST, path.normalize(p));
   if (!file.startsWith(DIST + path.sep) || !existsSync(file) || !statSync(file).isFile()) {
     if (path.extname(p)) { res.writeHead(404).end(); return; }
@@ -39,14 +41,15 @@ function serve(req: http.IncomingMessage, res: http.ServerResponse) {
   createReadStream(file, { start: from, end: to }).on('error', () => res.destroy()).pipe(res);
 }
 
-export async function createApp(port: number, useHttps = false) {
+export async function createApp(port: number, useHttps = false, entorno?: Entorno) {
+  const cobros = pagos(entorno), atender = (q: http.IncomingMessage, r: http.ServerResponse) => serve(q, r, cobros);
   const games = await loadGames();
   let web: http.Server | https.Server;
   if (useHttps) {
     const { generate } = await import('selfsigned');
     const c = await generate([{ name: 'commonName', value: 'puntero-party.local' }], { keySize: 2048 });
-    web = https.createServer({ key: c.private, cert: c.cert }, serve);
-  } else web = http.createServer(serve);
+    web = https.createServer({ key: c.private, cert: c.cert }, atender);
+  } else web = http.createServer(atender);
 
   const io = new Server(web, { maxHttpBufferSize: 20_000, pingInterval: 5000, pingTimeout: 8000 });
   const rooms = new Map<string, Room>();

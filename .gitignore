@@ -2,3 +2,8 @@ node_modules
 dist
 test-results
 *.log
+android/.gradle
+android/**/build
+android/local.properties
+*.jks
+.env*
