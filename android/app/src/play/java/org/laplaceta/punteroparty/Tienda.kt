@@ -21,7 +21,7 @@ import org.json.JSONObject
 class Tienda(private val pantalla: Activity, private val manda: (JSONObject) -> Unit) {
     private val ids = listOf("puks_100", "puks_300", "puks_700", "puks_1600")
     private var fichas = mapOf<String, ProductDetails>()
-    private val caja = BillingClient.newBuilder(pantalla)
+    private val caja: BillingClient = BillingClient.newBuilder(pantalla)
         .setListener { r, compras ->
             when {
                 r.responseCode == BillingResponseCode.OK && compras != null -> compras.forEach(::avisa)
@@ -34,7 +34,7 @@ class Tienda(private val pantalla: Activity, private val manda: (JSONObject) -> 
         .enableAutoServiceReconnection()
         .build()
 
-    fun recibe(m: JSONObject) = when (m.optString("t")) {
+    fun recibe(m: JSONObject): Unit = when (m.optString("t")) {
         "hola" -> abre()
         "comprar" -> compra(m.optString("producto"), m.optString("monedero"))
         "consumir" -> consume(m.optString("token"))
@@ -74,8 +74,10 @@ class Tienda(private val pantalla: Activity, private val manda: (JSONObject) -> 
         if (r.responseCode != BillingResponseCode.OK) error("No se puede abrir Google Play.")
     }
 
-    private fun pendientes() = caja.queryPurchasesAsync(QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.INAPP).build()) { r, l ->
-        if (r.responseCode == BillingResponseCode.OK) l.forEach(::avisa)
+    private fun pendientes() {
+        caja.queryPurchasesAsync(QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.INAPP).build()) { r, l ->
+            if (r.responseCode == BillingResponseCode.OK) l.forEach(::avisa)
+        }
     }
 
     private fun avisa(c: Purchase) {
