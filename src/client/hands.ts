@@ -7,17 +7,17 @@ export type HandPose = 'punta' | 'abre' | 'puño' | 'uve';
 type G = CanvasRenderingContext2D;
 type F = [number, number, number, number, number];
 const SHAPE: Record<HandPose, F[]> = {
-  punta: [[0, 8, 0, 14, 27], [-5, 0, -6, -24, 11], [5, -3, 5, -7, 11], [13, 1, 13, -1, 10], [-12, 8, -17, 1, 10]],
-  abre: [[0, 6, 0, 12, 28], [-11, 0, -14, -19, 10.5], [-1, -2, -1, -25, 11], [10, 0, 13, -19, 10.5], [-13, 10, -26, 1, 10]],
-  puño: [[0, 2, 0, 11, 30], [-10, -7, -10, -9, 11], [0, -9, 0, -11, 12], [10, -7, 10, -9, 11], [-13, 6, -6, 2, 10]],
-  uve: [[0, 7, 0, 13, 27], [-6, -2, -13, -24, 10.5], [5, -2, 10, -25, 10.5], [13, 3, 12, 1, 9], [-11, 9, 2, 5, 10]],
+  punta: [[0, 12, 1, 14, 35], [-6, 4, -7, -17, 15], [6, 1, 6, 0, 14], [14, 7, 14, 5, 12], [-14, 14, -20, 7, 12]],
+  abre: [[0, 10, 0, 13, 35], [-12, 2, -15, -13, 13.5], [0, 0, 0, -19, 14], [12, 2, 15, -13, 13.5], [-15, 14, -26, 5, 12.5]],
+  puño: [[0, 7, 0, 10, 37], [-11, -6, -11, -7, 14], [1, -9, 1, -10, 15], [12, -5, 12, -6, 13], [-14, 9, -5, 5, 12]],
+  uve: [[0, 10, 0, 13, 35], [-7, 1, -13, -19, 14], [6, 1, 12, -19, 14], [14, 9, 13, 7, 11], [-12, 13, 0, 9, 12]],
 };
+/** Guante gordito: borde blanco para que se vea sobre todo, contorno fino y un brillo. */
 export function drawHand(g: G, color: string, pose: HandPose, x: number, y: number, s = 1, rot = 0, flip = false) {
-  const l = SHAPE[pose]; g.save(); g.translate(x, y); g.rotate(rot); g.scale(flip ? -s : s, s); if (pose === 'punta') g.translate(6, 29); g.lineCap = g.lineJoin = 'round';
-  const run = (c: string, more: number, dx = 0) => { g.strokeStyle = c; for (const [a, b, u, v, w] of l) { g.lineWidth = w + more; g.beginPath(); g.moveTo(a + dx, b); g.lineTo(u + dx, v); g.stroke(); } };
-  g.fillStyle = INK; g.beginPath(); g.roundRect(-16, 18, 32, 20, 8); g.fill(); run(INK, 7.5); g.fillStyle = '#fff'; g.beginPath(); g.roundRect(-12.5, 21.5, 25, 13, 5); g.fill(); run(color, 0);
-  // Brillo y nudillos.
-  g.strokeStyle = '#ffffff80'; g.lineWidth = 3; for (const [a, b, u, v, w] of l.slice(1)) { const h = Math.hypot(u - a, v - b); if (h < 9) continue; g.beginPath(); g.moveTo(u - w * 0.2, v + 1); g.lineTo(u + (a - u) * 0.45 - w * 0.2, v + (b - v) * 0.45); g.stroke(); } g.strokeStyle = INK; g.globalAlpha *= 0.55; g.lineWidth = 2.6; g.beginPath(); for (const u of pose === 'puño' ? [-5, 5] : pose === 'punta' ? [0, 9.5] : pose === 'uve' ? [9] : [-6.5, 5]) { g.moveTo(u, pose === 'puño' ? -10 : -3); g.lineTo(u, pose === 'puño' ? -3 : 3); } g.stroke(); g.restore();
+  const l = SHAPE[pose]; g.save(); g.translate(x, y); g.rotate(rot); g.scale(flip ? -s : s, s); if (pose === 'punta') g.translate(7, 24); g.lineCap = g.lineJoin = 'round';
+  const run = (c: string, more: number) => { g.strokeStyle = c; for (const [a, b, u, v, w] of l) { g.lineWidth = w + more; g.beginPath(); g.moveTo(a, b); g.lineTo(u, v === b && u === a ? v + 0.01 : v); g.stroke(); } };
+  run('#ffffff', 11); run(INK, 5.5); run(color, 0);
+  g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(1, 27, 13, 4.6, 0, 0, 7); g.fill(); g.globalAlpha *= 0.55; const [a, b, u, v] = l[pose === 'abre' ? 2 : 1]; g.strokeStyle = '#ffffff'; g.lineWidth = 3.6; g.beginPath(); g.moveTo(u - 3.2, v + 1); g.lineTo(u + (a - u) * 0.5 - 3.2, v + (b - v) * 0.5 + 1.5); g.stroke(); g.restore();
 }
 const urls = new Map<string, string>();
 /** La misma mano como imagen, para los menús. */

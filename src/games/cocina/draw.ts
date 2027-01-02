@@ -31,13 +31,6 @@ export function crate(g: G, id: string) {
   RR(g, -54, -40, 108, 84, 10, '#8c5227'); RR(g, -54, -44, 108, 82, 10, '#c98444'); RR(g, -46, -36, 92, 66, 7, '#7a4420');
   for (const [x, y, s] of [[-25, -14, 0.72], [22, -16, 0.72], [-22, 13, 0.72], [25, 12, 0.72], [0, -2, 0.92]]) { g.save(); g.translate(x, y); g.scale(s, s); food(g, id); g.restore(); }
 }
-/** Guante del color de cada jugador. */
-export function glove(g: G, color: string, grab: boolean, me: boolean) {
-  g.lineJoin = 'round'; g.lineWidth = me ? 11 : 7; g.strokeStyle = me ? '#ffffff' : '#ffffffb0';
-  const p = new Path2D(); const f = grab ? 9 : 17;
-  p.roundRect(-16, -4, 33, 29, 10); for (let i = 0; i < 4; i++) p.roundRect(-16 + i * 8.4, -4 - f + (i === 0 || i === 3 ? 4 : 0), 8, f + 8, 4); p.roundRect(-27, 4, 16, 9, 4.5); p.roundRect(-13, 21, 27, 11, 3);
-  g.stroke(p); g.fillStyle = color; g.fill(p); g.fillStyle = '#ffffff'; g.fillRect(-13, 22, 27, 4); g.strokeStyle = '#0000002e'; g.lineWidth = 2; for (let i = 1; i < 4; i++) { g.beginPath(); g.moveTo(-16.5 + i * 8.4, -3); g.lineTo(-16.5 + i * 8.4, 5); g.stroke(); }
-}
 export function background(g: G, W: number, H: number) {
   g.fillStyle = '#ffeec2'; g.fillRect(0, 0, W, H);
   g.fillStyle = '#ffdf97'; for (let y = 0; y < 10; y++) for (let x = 0; x < 17; x++) if ((x + y) % 2) g.fillRect(x * 50 - 20, y * 50, 50, 50);

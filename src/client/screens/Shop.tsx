@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import type { GameMeta } from '../../shared/types.ts';
-import { RULESET_NAMES } from '../../shared/types.ts';
+import { minFor, RULESET_NAMES } from '../../shared/types.ts';
 import { buzz, MENU, playMusic, sfx } from '../audio.ts';
 import { GAMES, loadClient, loadPreview } from '../kit.ts';
 import { prefs } from '../prefs.ts';
-import { BUNDLES, buyBundle, buyGame, eur, PACKS, PAYMENTS, purchase, pz, quote, RATES, split, wallet, WEEK_MAX, weekLeft, type Bundle, type Pack, type PayId, type Receipt } from '../puks.ts';
+import { BUNDLES, buyBundle, buyGame, eur, PACKS, PAYMENTS, purchase, pz, quote, RATES, split, wallet, MONTH_MAX, monthLeft, monthUsed, type Bundle, type Pack, type PayId, type Receipt } from '../puks.ts';
 import { Btn, Icon, IconBtn } from '../ui.tsx';
 
 export const useWallet = () => { useSyncExternalStore(wallet.subscribe, wallet.version); return wallet; };
@@ -37,9 +37,9 @@ export function Trailer({ g, onClose }: { g: GameMeta; onClose(): void }) {
 }
 
 /** Portada pequeña: foto de la partida, título y estado. */
-const Cover = ({ g, state, onClick }: { g: GameMeta; state: 'chosen' | 'open' | 'locked' | 'nofit'; onClick(): void }) => (
+const Cover = ({ g, state, people, onClick }: { people: number; g: GameMeta; state: 'chosen' | 'open' | 'locked' | 'nofit'; onClick(): void }) => (
   <button type="button" className={`tile ${state}`} style={{ ['--bg' as string]: g.theme.bg, ['--fg' as string]: g.theme.fg }} aria-label={`${g.name}${state === 'chosen' ? ', elegido' : state === 'locked' ? `, cuesta ${g.price} Puks` : ''}`} onClick={onClick}>
-    <Thumb id={g.id} /><strong>{g.name}</strong>{state === 'locked' && <span className="lock"><Puk n={g.price} size={17} /></span>}{state === 'chosen' && <span className="lock ok">Elegido</span>}
+    <Thumb id={g.id} /><em className={people < minFor(g) ? 'few' : ''}>{people < minFor(g) ? `Faltan ${minFor(g) - people}` : `${minFor(g)}+`}{Icon.people}</em><strong>{g.name}</strong>{state === 'locked' && <span className="lock"><Puk n={g.price} size={17} /></span>}{state === 'chosen' && <span className="lock ok">Elegido</span>}
   </button>);
 
 /** Opción del juego (canción): se escucha y se elige. */
@@ -55,7 +55,7 @@ function Options({ g, value, onSet }: { g: GameMeta; value?: string; onSet?(v: s
 }
 
 /** Ficha de un juego: el clip arranca solo; debajo, cómo se juega. */
-export function Detail({ g, chosen, host, open, fits, option, onOption, onPick, onShop, onClose }: { option?: string; onOption?(v: string | null): void; g: GameMeta; chosen: boolean; host: boolean; open: boolean; fits: boolean; onPick?(id: string): void; onShop(): void; onClose(): void }) {
+export function Detail({ g, chosen, host, open, fits, option, level, onLevel, onOption, onPick, onShop, onClose }: { option?: string; level?: number; onLevel?(v: 1 | 2 | 3): void; onOption?(v: string | null): void; g: GameMeta; chosen: boolean; host: boolean; open: boolean; fits: boolean; onPick?(id: string): void; onShop(): void; onClose(): void }) {
   const w = useWallet(), [film, setFilm] = useState(false), [sure, setSure] = useState(false), mine = w.has(g.id), short = (g.price ?? 0) - w.puks, pack = BUNDLES.find((b) => b.id !== 'todo' && b.games.includes(g.id));
   const buy = () => { if (short > 0) return onShop(); if (!sure) { sfx('tap'); return setSure(true); } if (buyGame(g.id)) { sfx('win'); sfx('coin'); buzz([40, 40, 120]); } };
   return createPortal(
@@ -63,13 +63,15 @@ export function Detail({ g, chosen, host, open, fits, option, onOption, onPick, 
       <div className="det-pic"><Clip id={g.id} /><button type="button" className="det-x" aria-label="Cerrar" onClick={() => { sfx('back'); onClose(); }}>{Icon.close}</button><button type="button" className="hero-play" onClick={() => { sfx('tap'); setFilm(true); }}><svg viewBox="0 0 24 24" aria-hidden><path d="M8 5l12 7-12 7z" fill="currentColor" /></svg>Tráiler</button></div>
       <div className="det-txt">
         <h2>{g.name}</h2><p className="det-tag">{g.tagline}</p>
-        <p className="det-meta"><span>{g.minPlayers > 1 ? `De ${g.minPlayers} a 8` : 'De 1 a 8'}</span><span>{g.duration < 120 ? `${g.duration} s` : `${g.duration / 60} min`.replace('.', ',')}</span><span>{g.price ? <Puk n={g.price} size={18} /> : 'Gratis'}</span></p>
+        <p className="det-meta"><span>{minFor(g) === 1 ? 'Desde 1 jugador' : `Mínimo ${minFor(g)} jugadores`}</span><span>{g.duration < 120 ? `${g.duration} s` : `${g.duration / 60} min`.replace('.', ',')}</span><span>{g.price ? <Puk n={g.price} size={18} /> : 'Gratis'}</span></p>
+        {minFor(g) > 1 && <p className="det-min">Si no llegáis, añadid bots en la sala.</p>}
+        {g.levels && onLevel && <><h3>Nivel</h3><div className="levels" role="radiogroup" aria-label="Nivel">{g.levels.map((n, i) => <button type="button" role="radio" key={n} aria-checked={level === i + 1} onClick={() => { sfx('toggle'); onLevel((i + 1) as 1 | 2 | 3); }}><strong>{n}</strong><small>{['Pocas notas', 'Con ritmo', 'Todas las notas'][i]}</small></button>)}</div></>}
         {g.option && <Options g={g} value={option} onSet={onOption} />}
         <h3>Cómo se juega</h3>
         <ol className="det-how">{g.controls.map((c, i) => <li key={i}>{Icon[c.gesture]}<span>{c.text}</span></li>)}</ol>
         <h3>Qué hay que hacer</h3>
         <dl className="det-goal">{g.rulesets.map((r) => <div key={r}><dt>{RULESET_NAMES[r]}</dt><dd>{g.goal[r]}</dd></div>)}</dl>
-        {!mine && pack && <p className="det-pack">Sale más barato en el paquete {pack.name}, en la tienda.</p>}
+        {!mine && pack && <p className="det-pack">Sale más barato en el pack {pack.name}, en la tienda.</p>}
       </div>
       <div className="det-dock">
         {!mine ? <>{open && <p>Lo pone el anfitrión: hoy puedes jugar</p>}<button type="button" className="buy" onClick={buy}>{short > 0 ? <>Te faltan <Puk n={short} size={20} /></> : sure ? <>Confirmar <Puk n={g.price} size={20} /></> : <>Comprar <Puk n={g.price} size={20} /></>}</button></>
@@ -80,7 +82,7 @@ export function Detail({ g, chosen, host, open, fits, option, onOption, onPick, 
 }
 
 /** Galería de la sala: portadas pequeñas; al tocar una se abre su ficha. */
-export function Gallery({ current, host, unlocked, fits, options, onOption, onPick, onShop }: { options: Record<string, string>; onOption(id: string, v: string | null): void; current: string | null; host: boolean; unlocked: string[]; fits(g: GameMeta): boolean; onPick(id: string | null): void; onShop(): void }) {
+export function Gallery({ current, host, unlocked, fits, options, people, level, onLevel, onOption, onPick, onShop }: { people: number; level: number; onLevel(v: 1 | 2 | 3): void; options: Record<string, string>; onOption(id: string, v: string | null): void; current: string | null; host: boolean; unlocked: string[]; fits(g: GameMeta): boolean; onPick(id: string | null): void; onShop(): void }) {
   const [view, setView] = useState<GameMeta | null>(null), ready = GAMES.filter((g) => unlocked.includes(g.id)).sort((a, b) => +fits(b) - +fits(a)), rest = GAMES.filter((g) => !unlocked.includes(g.id)).sort((a, b) => a.price! - b.price!);
   const see = (g: GameMeta) => { sfx('tap'); setView(g); };
   const now = GAMES.find((g) => g.id === current);
@@ -88,16 +90,16 @@ export function Gallery({ current, host, unlocked, fits, options, onOption, onPi
     {now?.option && <button type="button" className="nowopt" onClick={() => see(now)}><span>{now.option.label}</span><strong>{now.option.values.find((v) => v.id === options[now.id])?.name ?? 'Al azar'}</strong><em>Cambiar</em></button>}
     <div className="shelf" aria-label="Juegos listos">
       <button type="button" aria-pressed={!current} disabled={!host} className={`tile luck ${current ? '' : 'chosen'}`} onClick={() => { sfx('tap'); onPick(null); }}><i className="ros" /><strong>Al azar</strong></button>
-      {ready.map((g) => <Cover key={g.id} g={g} state={current === g.id ? 'chosen' : fits(g) ? 'open' : 'nofit'} onClick={() => see(g)} />)}
+      {ready.map((g) => <Cover people={people} key={g.id} g={g} state={current === g.id ? 'chosen' : fits(g) ? 'open' : 'nofit'} onClick={() => see(g)} />)}
     </div>
-    {rest.length > 0 && <><div className="row between shelf-head"><span className="lab">Por conseguir</span><button type="button" className="tolink" onClick={() => { sfx('tap'); onShop(); }}>Ver paquetes</button></div><div className="shelf">{rest.map((g) => <Cover key={g.id} g={g} state="locked" onClick={() => see(g)} />)}</div></>}
-    {view && <Detail g={view} chosen={current === view.id} host={host} open={unlocked.includes(view.id)} fits={fits(view)} option={options[view.id]} onOption={host && unlocked.includes(view.id) ? (v) => onOption(view.id, v) : undefined} onPick={onPick} onShop={() => { setView(null); onShop(); }} onClose={() => setView(null)} />}
+    {rest.length > 0 && <><div className="row between shelf-head"><span className="lab">Por conseguir</span><button type="button" className="tolink" onClick={() => { sfx('tap'); start = 'packs'; onShop(); }}>Ver packs</button></div><div className="shelf">{rest.map((g) => <Cover people={people} key={g.id} g={g} state="locked" onClick={() => see(g)} />)}</div></>}
+    {view && <Detail g={view} chosen={current === view.id} host={host} open={unlocked.includes(view.id)} fits={fits(view)} option={options[view.id]} level={level} onLevel={host ? onLevel : undefined} onOption={host && unlocked.includes(view.id) ? (v) => onOption(view.id, v) : undefined} onPick={onPick} onShop={() => { setView(null); onShop(); }} onClose={() => setView(null)} />}
   </>);
 }
 
 /** Pago simulado: resumen, el gesto de cada forma de pago y justificante. */
-function Checkout({ pack, onClose }: { pack: Pack; onClose(): void }) {
-  const [how, setHow] = useState<PayId>('euros'), [step, setStep] = useState<'elegir' | 'pagar' | 'hecho'>('elegir'), [left, setLeft] = useState(60), [bill, setBill] = useState<Receipt | null>(null), [busy, setBusy] = useState(false), rest = weekLeft(), coins = how !== 'euros', { base, iva } = split(pack.cents), total = coins ? pz(pack.pz) : eur(pack.cents);
+function Checkout({ pack, first, onClose }: { pack: Pack; first: PayId; onClose(): void }) {
+  const [how, setHow] = useState<PayId>(first), [step, setStep] = useState<'elegir' | 'pagar' | 'hecho'>('elegir'), [left, setLeft] = useState(60), [bill, setBill] = useState<Receipt | null>(null), [busy, setBusy] = useState(false), coins = how !== 'euros', { base, iva } = split(pack.cents), total = coins ? pz(pack.pz) : eur(pack.cents);
   useEffect(() => { if (step !== 'pagar' || how !== 'tap') return; setLeft(60); const i = setInterval(() => setLeft((v) => { if (v <= 1) { setStep('elegir'); sfx('back'); return 60; } return v - 1; }), 1000); return () => clearInterval(i); }, [step, how]);
   const pay = () => { if (busy) return; setBusy(true); sfx('lock'); buzz([30, 40, 30]); setTimeout(() => { const r = purchase(pack.id, how); setBusy(false); if (!r) return setStep('elegir'); setBill(r); setStep('hecho'); sfx('coin'); sfx('win'); buzz([40, 40, 140]); }, 900); };
   return (
@@ -105,9 +107,9 @@ function Checkout({ pack, onClose }: { pack: Pack; onClose(): void }) {
       <div className="row between"><h2>{step === 'hecho' ? 'Hecho' : pack.name}</h2><IconBtn icon={Icon.close} label="Cerrar" onClick={onClose} /></div>
       <p className="fake">Pago simulado: no se cobra nada ni se pide ningún dato.</p>
       {step === 'elegir' && <>
-        <div className="paylist" role="radiogroup" aria-label="Forma de pago">{PAYMENTS.map((p) => { const off = p.id !== 'euros' && rest <= 0; return <button type="button" role="radio" key={p.id} aria-checked={how === p.id} disabled={off} onClick={() => { sfx('toggle'); setHow(p.id); }}><i className={`pm pm-${p.id}`} aria-hidden>{p.id === 'euros' ? '€' : p.id === 'tap' ? 'Pz' : 'B'}</i><span><strong>{p.name}</strong><small>{off ? 'Has llegado al máximo de esta semana' : p.text}</small></span><b>{p.id === 'euros' ? eur(pack.cents) : pz(pack.pz)}</b></button>; })}</div>
+        <div className="paylist" role="radiogroup" aria-label="Forma de pago">{PAYMENTS.map((p) => { return <button type="button" role="radio" key={p.id} aria-checked={how === p.id} onClick={() => { sfx('toggle'); setHow(p.id); }}><i className={`pm pm-${p.id}`} aria-hidden>{p.id === 'euros' ? '€' : p.id === 'tap' ? 'Pz' : 'B'}</i><span><strong>{p.name}</strong><small>{p.text}</small></span><b>{p.id === 'euros' ? eur(pack.cents) : pz(pack.pz)}</b></button>; })}</div>
         <dl className="facts bill"><div><dt>Recibes</dt><dd><Puk n={pack.puks} size={18} /></dd></div>{!coins && <><div><dt>Base</dt><dd>{eur(base)}</dd></div><div><dt>IVA 21 %</dt><dd>{eur(iva)}</dd></div></>}<div className="sum"><dt>Total</dt><dd>{total}</dd></div></dl>
-        <p className="code-sub">Con Placetas se pueden hacer {WEEK_MAX} compras a la semana. {rest > 0 ? `Te ${rest === 1 ? 'queda 1' : `quedan ${rest}`} hasta el domingo.` : 'El lunes vuelves a tener.'}</p>
+        <p className="code-sub">Después te quedarán {(monthLeft() - pack.puks).toLocaleString('es-ES')} Puks por comprar este mes.</p>
         <Btn cls="hot" onClick={() => setStep('pagar')}>Seguir</Btn></>}
       {step === 'pagar' && <div className="payact">
         {how === 'tap' ? <><div className={`tap ${busy ? 'ok' : ''}`}><i /><i /><i /><span className="tapcard"><b>Pz</b></span></div><h3>{pz(pack.pz)}</h3><p>Acerca tu tarjeta Placeta Tap a la parte trasera del móvil. Quedan {left} s.</p><Btn cls="hot" quiet disabled={busy} onClick={pay}>{busy ? 'Leyendo…' : 'Simular tarjeta'}</Btn></>
@@ -119,27 +121,33 @@ function Checkout({ pack, onClose }: { pack: Pack; onClose(): void }) {
 }
 const Bill = ({ r }: { r: Receipt }) => <dl className="facts bill"><div><dt>Justificante</dt><dd>{r.id}</dd></div><div><dt>Fecha</dt><dd>{new Date(r.at).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })}</dd></div><div><dt>Forma de pago</dt><dd>{PAYMENTS.find((p) => p.id === r.how)?.name}</dd></div>{r.base && <><div><dt>Base</dt><dd>{r.base}</dd></div><div><dt>IVA 21 %</dt><dd>{r.iva}</dd></div></>}<div className="sum"><dt>Total simulado</dt><dd>{r.total}</dd></div></dl>;
 
+/** Pestaña con la que se abre la próxima vez. */
+let start: Tab = 'puks';
+type Tab = 'puks' | 'packs' | 'ganar';
 export function Shop({ onClose }: { onClose(): void }) {
-  const w = useWallet(), [pack, setPack] = useState<Pack | null>(null), [sure, setSure] = useState(''), [see, setSee] = useState<GameMeta | null>(null), [bills, setBills] = useState(false);
-  const buy = (b: Bundle) => { const q = quote(b); if (q.price > w.puks) { sfx('back'); document.getElementById('puk-packs')?.scrollIntoView({ behavior: 'smooth' }); return; } if (sure !== b.id) { sfx('tap'); return setSure(b.id); } setSure(''); if (buyBundle(b.id)) { sfx('win'); sfx('cheer'); buzz([40, 40, 140]); } };
+  const w = useWallet(), [tab, setTab] = useState<Tab>(() => { const t = start; start = 'puks'; return t; }), [pack, setPack] = useState<[Pack, PayId] | null>(null), [sure, setSure] = useState(''), [see, setSee] = useState<GameMeta | null>(null), [bills, setBills] = useState(false), left = monthLeft(), used = monthUsed();
+  const buy = (b: Bundle) => { const q = quote(b); if (q.price > w.puks) { sfx('back'); return setTab('puks'); } if (sure !== b.id) { sfx('tap'); return setSure(b.id); } setSure(''); if (buyBundle(b.id)) { sfx('win'); sfx('cheer'); buzz([40, 40, 140]); } };
   return (<>
     <div className="sheet shop" role="dialog" aria-label="Tienda"><div>
-      <div className="row between"><h2>Tienda</h2><IconBtn icon={Icon.close} label="Cerrar" onClick={onClose} /></div>
-      <div className="purse"><Puk size={74} /><div><strong key={w.puks}>{w.puks.toLocaleString('es-ES')}</strong><p>Puks para conseguir juegos</p></div></div>
-      <section className="block"><h3>Paquetes de juegos</h3><div className="bundles">{BUNDLES.map((b) => { const q = quote(b), all = b.id === 'todo'; return (
-        <article key={b.id} className={`bundle ${all ? 'all' : ''}`} style={{ ['--bg' as string]: b.bg, ['--fg' as string]: b.fg }}>
-          <div className="fan">{b.games.slice(0, all ? 5 : 3).map((id) => <button type="button" key={id} aria-label={GAMES.find((g) => g.id === id)!.name} onClick={() => { sfx('tap'); setSee(GAMES.find((g) => g.id === id)!); }}><Thumb id={id} /></button>)}</div>
-          <h4>{b.name}</h4><p>{all ? `${b.text}, los ${b.games.length}` : b.games.map((id) => GAMES.find((g) => g.id === id)!.name).join(', ')}</p>
-          {q.left.length ? <button type="button" className="buy" onClick={() => buy(b)}>{q.price > w.puks ? 'Te faltan' : sure === b.id ? 'Confirmar' : 'Comprar'} <Puk n={q.price > w.puks ? q.price - w.puks : q.price} size={20} />{q.price <= w.puks && <s>{q.full}</s>}</button> : <p className="mine">Ya lo tienes entero</p>}
+      <div className="shop-top"><h2>Tienda</h2><span className="bal"><Puk n={w.puks} size={28} /></span><IconBtn icon={Icon.close} label="Cerrar" onClick={onClose} /></div>
+      <div className="tabs" role="tablist">{([['puks', 'Puks'], ['packs', 'Juegos en pack'], ['ganar', 'Ganar']] as [Tab, string][]).map(([t, n]) => <button type="button" role="tab" key={t} aria-selected={tab === t} onClick={() => { sfx('toggle'); setTab(t); }}>{n}</button>)}</div>
+      {tab === 'puks' && <>
+        <div className="offers">{PACKS.map((p) => { const off = p.puks > left; return <div key={p.id} className="offer"><Puk size={42} /><div><strong>{p.puks.toLocaleString('es-ES')}</strong><small>{p.name}</small></div><button type="button" className="eur" disabled={off} aria-label={`${p.puks} Puks por ${eur(p.cents)}`} onClick={() => { sfx('tap'); setPack([p, 'euros']); }}>{eur(p.cents)}</button><button type="button" className="pz" disabled={off} aria-label={`${p.puks} Puks por ${pz(p.pz)}`} onClick={() => { sfx('tap'); setPack([p, 'tap']); }}>{pz(p.pz)}</button></div>; })}</div>
+        <div className="cap"><span>Comprados este mes</span><b>{used.toLocaleString('es-ES')} de {MONTH_MAX.toLocaleString('es-ES')}</b><i><u style={{ width: `${(used / MONTH_MAX) * 100}%` }} /></i></div>
+        <p className="fake">Todo es simulado: no se cobra nada. En euros, IVA del 21 % incluido.</p>
+        {w.bills.length > 0 && <><button type="button" className="tolink" onClick={() => { sfx('tap'); setBills(!bills); }}>{bills ? 'Ocultar justificantes' : `Justificantes (${w.bills.length})`}</button>{bills && w.bills.map((r) => <Bill key={r.id} r={r} />)}</>}
+      </>}
+      {tab === 'packs' && <div className="bundles">{BUNDLES.map((b) => { const q = quote(b), all = b.id === 'todo', lack = q.price > w.puks; return (
+        <article key={b.id} className="bundle" style={{ ['--bg' as string]: b.bg, ['--fg' as string]: b.fg }}>
+          <div><h4>{b.name}</h4><p>{all ? `Los ${b.games.length} juegos de pago` : `${b.games.length} juegos, ${Math.round(b.off * 100)} % menos`}</p></div>
+          {q.left.length ? <button type="button" className="buy" onClick={() => buy(b)}>{lack ? 'Faltan' : sure === b.id ? 'Confirmar' : ''} <Puk n={lack ? q.price - w.puks : q.price} size={20} /></button> : <p className="mine">Ya es tuyo</p>}
+          <div className="strip">{b.games.map((id) => { const g = GAMES.find((x) => x.id === id)!; return <button type="button" key={id} aria-label={g.name} className={w.has(id) ? 'has' : ''} onClick={() => { sfx('tap'); setSee(g); }}><Thumb id={id} /></button>; })}</div>
           {q.left.length > 0 && q.left.length < b.games.length && <small>Solo pagas {q.left.length === 1 ? 'el que te falta' : `los ${q.left.length} que te faltan`}</small>}
-        </article>); })}</div></section>
-      <section className="block" id="puk-packs"><h3>Conseguir Puks</h3><p className="fake">De momento todo es simulado: no se cobra nada.</p><div className="packs">{PACKS.map((p, i) => <button type="button" key={p.id} onClick={() => { sfx('tap'); setPack(p); }}><span className="pile">{Array.from({ length: i + 1 }, (_, k) => <Puk key={k} size={30} />)}</span><strong>{p.puks.toLocaleString('es-ES')}</strong><span className="price">{eur(p.cents)}</span><small>o {pz(p.pz)}</small></button>)}</div><p className="code-sub">Precios en euros con el 21 % de IVA incluido. Con Placetas te {weekLeft() === 1 ? 'queda 1 compra' : `quedan ${weekLeft()} compras`} esta semana.</p></section>
-      <section className="block"><h3>Ganarlos jugando</h3><dl className="facts">{([['Jugar una prueba', RATES.jugar], ['Ganarla', RATES.ganar], ['Cada estrella en cooperativo', RATES.estrella], ['Conseguir un vecino del álbum', RATES.vecino], ['Ganar un campeonato', RATES.campeonato], ['Primera partida del día', RATES.dia]] as const).map(([a, b]) => <div key={a}><dt>{a}</dt><dd><Puk n={b} size={18} /></dd></div>)}</dl></section>
-      {w.bills.length > 0 && <section className="block"><button type="button" className="tolink" onClick={() => { sfx('tap'); setBills(!bills); }}>{bills ? 'Ocultar justificantes' : `Justificantes (${w.bills.length})`}</button>{bills && w.bills.map((r) => <Bill key={r.id} r={r} />)}</section>}
-      <div className="soon"><i className="ros" /><div><strong>Descuento Placeta Joven</strong><p>Más adelante, precio rebajado para quien sea de Placeta Joven.</p></div></div>
-      <p className="code-sub">Los Puks y los juegos se guardan en este aparato.</p>
+        </article>); })}</div>}
+      {tab === 'ganar' && <><dl className="facts">{([['Jugar una prueba', RATES.jugar], ['Ganarla', RATES.ganar], ['Cada estrella en cooperativo', RATES.estrella], ['Conseguir un vecino del álbum', RATES.vecino], ['Ganar un campeonato', RATES.campeonato], ['Primera partida del día', RATES.dia]] as const).map(([a, b]) => <div key={a}><dt>{a}</dt><dd><Puk n={b} size={18} /></dd></div>)}</dl>
+        <div className="soon"><i className="ros" /><div><strong>Descuento Placeta Joven</strong><p>Más adelante, precio rebajado para quien sea de Placeta Joven.</p></div></div><p className="code-sub">Los Puks y los juegos se guardan en este aparato.</p></>}
     </div></div>
-    {pack && <Checkout pack={pack} onClose={() => setPack(null)} />}
+    {pack && <Checkout pack={pack[0]} first={pack[1]} onClose={() => setPack(null)} />}
     {see && <Detail g={see} chosen={false} host={false} open={false} fits onShop={() => setSee(null)} onClose={() => setSee(null)} />}
   </>);
 }

@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import type { Server, Socket } from 'socket.io';
-import {
+import { needFor,
   COLORS, MAX_PLAYERS, type GameResult, type ModeId, type Phase, type PlayerInfo, type PointerInput,
   type RoomState, type RoundInfo, type Ruleset, type SensorState, type ServerGame, type Settings, type Standing,
 } from '../shared/types.ts';
@@ -222,10 +222,9 @@ export class Room {
     const out: { gameId: string; ruleset: Ruleset }[] = [];
     const open = this.unlocked;
     for (const { meta } of this.games.values()) if (open.includes(meta.id))
-      for (const r of meta.rulesets) if ((!rs || r === rs) && this.players.length >= this.need(meta.minPlayers, r)) out.push({ gameId: meta.id, ruleset: r });
+      for (const r of meta.rulesets) if ((!rs || r === rs) && this.players.length >= needFor(meta.minPlayers, r)) out.push({ gameId: meta.id, ruleset: r });
     return out;
   }
-  private need(min: number, r: Ruleset) { return r === 'coop' ? min : Math.max(min, 2); }
 
   private startMatch(force: boolean) {
     const fail = (m: string) => this.sockets((s) => s.id === this.socketOf(this.hostId)?.id && s.emit('toast', m));
@@ -380,6 +379,6 @@ export class Room {
 }
 
 const toOwned = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string').slice(0, 40).map((x) => x.slice(0, 30)) : []);
-const toLook = (v: unknown) => Math.abs(Math.floor(num(v))) % 10000;
+const toLook = (v: unknown) => Math.abs(Math.floor(num(v))) % 87760;
 const isRuleset = (m: string): m is Ruleset => m === 'ffa' || m === 'teams' || m === 'coop' || m === 'survival';
 function shuffle<T>(a: T[]) { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; }

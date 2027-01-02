@@ -1,8 +1,9 @@
 import { clamp, lerp } from '../../shared/util.ts';
 import { h, mmss, padButton, SnapBuffer, type ClientCtx, type ClientGame } from '../../client/kit.ts';
 import { scale } from '../../client/stage.ts';
+import { drawHand as glove } from '../../client/hands.ts';
 import { drawHead, lookOf, type Mood } from '../../client/avatar.ts';
-import { background, board, crate, dish, food, glove, INK, pan, RR } from './draw.ts';
+import { background, board, crate, dish, food, INK, pan, RR } from './draw.ts';
 import { asKitchen, BURN, COOK, CUTS, DOUSE, H, HEARTS, intent, isPlate, plateItems, RECIPES, STATIONS, toWorld, under, W, type Snap } from './kitchen.ts';
 import './style.css';
 
@@ -99,7 +100,7 @@ export default function create(): ClientGame {
       const drawHand = (id: string, x: number, y: number, hd: string) => {
         const p = c.player(id), me = id === c.meId, w = Math.max(0, (swing.get(id) ?? 0) - dt * 7); swing.set(id, w); g.globalAlpha = me ? 1 : 0.9;
         if (hd) put(x, y - 12, isPlate(hd) ? 0.84 : 0.95, () => (isPlate(hd) ? dish(g, plateItems(hd)) : food(g, hd)));
-        put(x, y + 14, (me ? 1.25 : 0.95) * (1 - w * 0.16), () => glove(g, p?.color ?? '#fff', !!hd || w > 0, me), -0.12 + w * 0.35); g.globalAlpha = 1;
+        put(x, y + 14, (me ? 1.25 : 0.95) * (1 - w * 0.16), () => glove(g, p?.color ?? '#fff', hd || w > 0 ? 'puño' : 'abre', 0, 0, 1), -0.12 + w * 0.35); g.globalAlpha = 1;
         if (!me && p) { g.font = '700 17px "Bricolage Grotesque Variable"'; g.textAlign = 'center'; const tw = g.measureText(p.name).width + 14; RR(g, x - tw / 2, y + 47, tw, 22, 7, INK); g.fillStyle = '#fff'; g.fillText(p.name, x, y + 64); }
       };
       for (const b of q.b.h) { if (b[0] === c.meId) continue; const a = q.a.h.find((x) => x[0] === b[0]) ?? b; drawHand(b[0], lerp(a[1], b[1], q.k), lerp(a[2], b[2], q.k), b[3]); }

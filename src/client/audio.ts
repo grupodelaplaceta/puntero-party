@@ -191,11 +191,14 @@ function band() {
   // Sin música, la canción se oye bajita igualmente: en un juego de ritmo hace falta.
   bandBus.gain.value = prefs.music ? prefs.music * 0.78 : prefs.sound * 0.3; return bandBus;
 }
-export type Drum = 'bombo' | 'surdo' | 'caja' | 'aro' | 'plato' | 'abierto' | 'crash' | 'palma' | 'shaker' | 'pandero' | 'conga' | 'tom' | 'tamborim' | 'cencerro' | 'pito' | 'eh';
+export type Drum = 'bombo' | 'surdo' | 'caja' | 'aro' | 'plato' | 'abierto' | 'crash' | 'palma' | 'shaker' | 'pandero' | 'conga' | 'tom' | 'tamborim' | 'cencerro' | 'pito' | 'eh' | 'cajon' | 'cajonAgudo' | 'timbal';
 export function drum(k: Drum, at: number, v = 1, tune = 1) {
   const o = band(); if (!o) return; const t = Math.max(0, at); v *= 0.9;
   if (k === 'eh') { // Gente gritando: varias voces con formantes de «e».
     const T = ac!.currentTime + t; for (const f of [185, 208, 262, 311]) { const q = ac!.createOscillator(), at2 = T + Math.random() * 0.025; q.type = 'sawtooth'; q.frequency.setValueAtTime(f * 0.92, at2); q.frequency.linearRampToValueAtTime(f * 1.06, at2 + 0.06); q.frequency.linearRampToValueAtTime(f * 0.9, at2 + 0.24); for (const [hz, a] of [[560, 0.3], [1850, 0.2], [2600, 0.08]]) { const b = ac!.createBiquadFilter(), g = ac!.createGain(); b.type = 'bandpass'; b.frequency.value = hz; b.Q.value = 5; g.gain.setValueAtTime(0.0001, at2); g.gain.linearRampToValueAtTime(a * v, at2 + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, at2 + 0.25); q.connect(b).connect(g).connect(o); } q.start(at2); q.stop(at2 + 0.27); } return; }
+  if (k === 'cajon') { tone(118, 62, 0.16, 'sine', 0.95 * v, t, o); hiss(420, 0.05, 0.35 * v, 'lowpass', t, 300, o); return; }
+  if (k === 'cajonAgudo') { tone(310, 220, 0.05, 'triangle', 0.25 * v, t, o); hiss(2300, 0.075, 0.5 * v, 'bandpass', t, 3400, o, 0.8); return; }
+  if (k === 'timbal') { tone(430 * tune, 395 * tune, 0.17, 'triangle', 0.4 * v, t, o); tone(655 * tune, 610 * tune, 0.1, 'sine', 0.22 * v, t, o); hiss(5200, 0.03, 0.2 * v, 'highpass', t, 5200, o); return; }
   if (k === 'bombo') { tone(165, 44, 0.24, 'sine', 0.95 * v, t, o); hiss(3200, 0.012, 0.25 * v, 'highpass', t, 3200, o); } else if (k === 'surdo') tone(92, 58, 0.42, 'sine', 0.9 * v, t, o);
   else if (k === 'caja') { tone(235 * tune, 165 * tune, 0.11, 'triangle', 0.42 * v, t, o); hiss(2600, 0.17, 0.5 * v, 'highpass', t, 1700, o); } else if (k === 'aro') { tone(1750, 1500, 0.025, 'square', 0.16 * v, t, o); hiss(2400, 0.03, 0.3 * v, 'bandpass', t, 2000, o); }
   else if (k === 'plato') hiss(8200, 0.045, 0.2 * v, 'highpass', t, 8200, o); else if (k === 'abierto') hiss(7200, 0.2, 0.22 * v, 'highpass', t, 7800, o); else if (k === 'crash') { hiss(5200, 1.2, 0.3 * v, 'highpass', t, 7000, o); }
@@ -203,13 +206,41 @@ export function drum(k: Drum, at: number, v = 1, tune = 1) {
   else if (k === 'pandero') { hiss(9000, 0.09, 0.15 * v, 'highpass', t, 9000, o); tone(5300, 5200, 0.05, 'square', 0.02 * v, t, o); } else if (k === 'conga') { const h = v > 0.7; tone(h ? 330 : 215, h ? 300 : 190, h ? 0.11 : 0.19, 'sine', 0.5 * v, t, o); hiss(1800, 0.015, 0.2 * v, 'bandpass', t, 1500, o); }
   else if (k === 'tom') tone(210 * tune, 95 * tune, 0.26, 'sine', 0.75 * v, t, o); else if (k === 'tamborim') { tone(620, 560, 0.05, 'triangle', 0.24 * v, t, o); hiss(3600, 0.03, 0.16 * v, 'bandpass', t, 3200, o); } else if (k === 'cencerro') { tone(562, 560, 0.1, 'square', 0.1 * v, t, o); tone(845, 842, 0.13, 'square', 0.09 * v, t, o); } else { tone(2350, 2500, 0.09, 'sine', 0.1 * v, t, o); tone(2480, 2380, 0.09, 'sine', 0.08 * v, t, o); }
 }
-export type Voice = 'bajo' | 'guitarra' | 'colchon' | 'metal' | 'guia' | 'solo';
+/** Cuerda pulsada de verdad (Karplus-Strong): se calcula una vez por nota y se guarda. */
+const strings = new Map<string, AudioBuffer>();
+const STRING = { acustica: { soft: 0.18, keep: 0.9972, pick: 0.13 }, espanola: { soft: 0.62, keep: 0.9945, pick: 0.27 }, electrica: { soft: 0.1, keep: 0.9978, pick: 0.08 } };
+type Str = keyof typeof STRING;
+function pluck(k: Str, f: number) {
+  const key = k + Math.round(f * 4); let b = strings.get(key); if (b) return b; const c = STRING[k], R = ac!.sampleRate, exact = R / f - 0.5, n = Math.floor(exact), frac = exact - n, L = Math.floor(R * 1.5); b = ac!.createBuffer(1, L, R); const y = b.getChannelData(0), ring = new Float32Array(n + 1); let lp = 0;
+  for (let i = 0; i <= n; i++) { lp += (Math.random() * 2 - 1 - lp) * (1 - c.soft); ring[i] = lp; } const src = ring.slice(), off = Math.max(1, Math.floor(n * c.pick)); for (let i = 0; i <= n; i++) ring[i] = (src[i] - src[(i + n + 1 - off) % (n + 1)]) * 0.6;
+  let p = 0, prev = 0; for (let i = 0; i < L; i++) { const q = (p + 1) % (n + 1), cur = ring[p] * frac + ring[q] * (1 - frac); y[i] = ring[p]; ring[p] = (cur * 0.5 + prev * 0.5) * c.keep; prev = cur; p = q; }
+  if (strings.size > 160) strings.clear(); strings.set(key, b); return b;
+}
+const amps = new Map<string, { in: AudioNode; bus: AudioNode }>();
+/** Ampli de cada guitarra: uno para todas las notas, que en el móvil cuenta. */
+function amp(k: Str, o: AudioNode) {
+  const old = amps.get(k); if (old && old.bus === o) return old.in; const e = ac!.createBiquadFilter(); e.type = 'peaking'; e.frequency.value = k === 'espanola' ? 420 : k === 'acustica' ? 3200 : 2100; e.gain.value = k === 'electrica' ? 9 : 5; let last: AudioNode = e;
+  if (k === 'electrica') { const sh = ac!.createWaveShaper(), cv = new Float32Array(257); for (let i = 0; i < 257; i++) cv[i] = Math.tanh(((i - 128) / 128) * 2.6) * 0.75; sh.curve = cv; const tr = ac!.createGain(), l = ac!.createOscillator(), a = ac!.createGain(); tr.gain.value = 0.72; l.frequency.value = 7.5; a.gain.value = 0.28; l.connect(a).connect(tr.gain); l.start(); e.connect(sh).connect(tr); last = tr; }
+  last.connect(o); last.connect(bandEcho); amps.set(k, { in: e, bus: o }); return e;
+}
+/** Guitarras: acústica de pop, española o eléctrica con trémolo. `mute` = cuerda tapada. */
+export function guitar(k: Str, semi: number, root: number, dur: number, at = 0, v = 1, mute = false) {
+  const o = band(); if (!o || !ac) return; const t = ac.currentTime + Math.max(0, at), s = ac.createBufferSource(), g = ac.createGain(), d = mute ? 0.05 : Math.min(1.4, dur), p = (k === 'electrica' ? 0.5 : 0.42) * v; s.buffer = pluck(k, root * 2 ** ((semi - 1) / 12));
+  g.gain.setValueAtTime(p, t); g.gain.setValueAtTime(p, t + d); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.07); s.connect(g).connect(amp(k, o)); s.start(t); s.stop(t + d + 0.1);
+}
+export type Voice = 'voz' | 'coro' | 'trompeta' | 'piano' | 'bajo' | 'guitarra' | 'colchon' | 'metal' | 'guia' | 'solo';
 /** Nota de la banda. `solo` es la que tocas tú: por encima de todo. */
 export function voice(k: Voice, semi: number, root: number, dur: number, at = 0, v = 1) {
   const o = band(); if (!o || !ac) return; const f = root * 2 ** ((semi - 1) / 12), t = ac.currentTime + Math.max(0, at), g = ac.createGain(), fl = ac.createBiquadFilter(); fl.type = 'lowpass'; fl.Q.value = 0.8; fl.connect(g).connect(o); if (k !== 'bajo') g.connect(bandEcho);
   const osc = (type: OscillatorType, hz: number, det = 0, amt = 1) => { const q = ac!.createOscillator(), a = ac!.createGain(); q.type = type; q.frequency.value = hz; q.detune.value = det; a.gain.value = amt; q.connect(a).connect(fl); q.start(t); q.stop(t + dur + 0.25); return q; };
   const env = (peak: number, att: number, hold: number, rel: number) => { g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak * v, t + att); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak * v * hold), t + Math.max(att + 0.01, dur)); g.gain.exponentialRampToValueAtTime(0.0001, t + Math.max(att + 0.01, dur) + rel); };
   const wob = (q: OscillatorNode) => { if (dur < 0.3) return; const l = ac!.createOscillator(), d = ac!.createGain(); l.frequency.value = 5.6; d.gain.setValueAtTime(0, t); d.gain.linearRampToValueAtTime(14, t + 0.3); l.connect(d).connect(q.detune); l.start(t); l.stop(t + dur + 0.25); };
+  if (k === 'voz' || k === 'coro') { // Voz que tararea: dos osciladores por los formantes de una «a», con entrada desde abajo y vibrato.
+    g.disconnect(); fl.disconnect(); const h = f * 2, mix = ac.createGain(); env(k === 'voz' ? 0.62 : 0.26, 0.035, 0.75, 0.09); for (const [hz, q, a] of [[760, 5, 1], [1240, 7, 0.75], [2750, 9, 0.38], [300, 1, 0.3]]) { const b = ac.createBiquadFilter(), c = ac.createGain(); b.type = 'bandpass'; b.frequency.value = hz; b.Q.value = q; c.gain.value = a; mix.connect(b).connect(c).connect(g); } g.connect(o); g.connect(bandEcho);
+    for (const [ty, det, a] of [['sawtooth', -6, 0.5], ['sawtooth', 7, 0.5]] as const) { const q = ac.createOscillator(), c = ac.createGain(); q.type = ty; q.frequency.setValueAtTime(h * 0.955, t); q.frequency.exponentialRampToValueAtTime(h, t + 0.055); q.detune.value = det; c.gain.value = a; q.connect(c).connect(mix); wob(q); q.start(t); q.stop(t + dur + 0.25); } return;
+  }
+  if (k === 'trompeta') { const q = osc('sawtooth', f, 0, 0.7), z = osc('sawtooth', f, 9, 0.45); for (const w of [q, z]) { w.frequency.setValueAtTime(f * 0.94, t); w.frequency.exponentialRampToValueAtTime(f, t + 0.04); if (dur > 0.3) { w.frequency.setValueAtTime(f, t + dur * 0.75); w.frequency.exponentialRampToValueAtTime(f * 0.88, t + dur + 0.1); } } fl.Q.value = 2.2; fl.frequency.setValueAtTime(500, t); fl.frequency.exponentialRampToValueAtTime(4200, t + 0.045); fl.frequency.exponentialRampToValueAtTime(1900, t + dur); env(0.17, 0.014, 0.7, 0.07); return; }
+  if (k === 'piano') { osc('triangle', f, 0, 0.9); osc('sine', f * 2, 2, 0.5); osc('sine', f * 3, -3, 0.2); osc('sawtooth', f, 3, 0.12); fl.frequency.setValueAtTime(5000, t); fl.frequency.exponentialRampToValueAtTime(900, t + 0.5); env(0.2, 0.003, 0.15, 0.12); return; }
   if (k === 'bajo') { const b = f < 62 ? f * 2 : f; osc('sawtooth', b / 1, 0, 0.5); osc('sine', b, 0, 0.9); fl.frequency.setValueAtTime(900, t); fl.frequency.exponentialRampToValueAtTime(260, t + 0.18); env(0.42, 0.006, 0.45, 0.05); }
   else if (k === 'guitarra') { osc('sawtooth', f, -5, 0.5); osc('triangle', f * 2, 4, 0.5); fl.frequency.setValueAtTime(3600, t); fl.frequency.exponentialRampToValueAtTime(750, t + Math.min(0.3, dur)); env(0.13, 0.004, 0.12, 0.05); }
   else if (k === 'colchon') { osc('sawtooth', f, -9, 0.5); osc('sawtooth', f, 9, 0.5); fl.frequency.value = 950; env(0.042, 0.12, 0.8, 0.2); } else if (k === 'metal') { osc('sawtooth', f, -7, 0.6); osc('sawtooth', f, 7, 0.6); fl.frequency.setValueAtTime(700, t); fl.frequency.exponentialRampToValueAtTime(3200, t + 0.05); env(0.06, 0.015, 0.6, 0.06); }

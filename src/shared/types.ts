@@ -34,6 +34,8 @@ export interface GameMeta {
   price?: number;
   /** Una elección del anfitrión para este juego (canción, mapa…). Sin elegir, al azar. */
   option?: { label: string; values: { id: string; name: string; text: string }[] };
+  /** Nombres propios para las tres dificultades. */
+  levels?: [string, string, string];
   /** Rótulos del tráiler, uno por corte. */
   trailer?: string[];
   /** Colores de la tarjeta. */
@@ -147,3 +149,7 @@ export interface ServerGame {
   dispose(): void;
 }
 export type ServerGameFactory = () => ServerGame;
+
+/** Gente mínima para unas reglas: compitiendo hacen falta al menos dos (valen bots). */
+export const needFor = (min: number, r: Ruleset) => (r === 'coop' ? min : Math.max(min, 2));
+export const minFor = (g: GameMeta) => Math.min(...g.rulesets.map((r) => needFor(g.minPlayers, r)));

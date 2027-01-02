@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { COLORS } from '../../shared/types.ts';
 import { sfx } from '../audio.ts';
-import { Face } from '../Face.tsx';
+import { createPortal } from 'react-dom';
+import { Face, Maker } from '../Face.tsx';
 import { enter } from '../net.ts';
 import { prefs, setPrefs } from '../prefs.ts';
 import { SCREEN } from '../role.ts';
@@ -13,9 +14,11 @@ export const Swatches = (p: { value: string; taken?: string[]; onPick(c: string)
   </div>
 );
 
-/** Tu muñeco: cada toque saca otra cara. */
+/** Tu muñeco: al tocarlo se abre el taller. */
 export function FacePick({ look, color, onPick }: { look: number; color: string; onPick(n: number): void }) {
-  return <button type="button" className="pickface" aria-label="Cambiar de cara" onClick={() => { sfx('grab'); onPick(Math.floor(Math.random() * 9999)); }}><Face key={look} look={look} color={color} mood="feliz" size={92} /><span>Otra cara</span></button>;
+  const [open, setOpen] = useState(false);
+  return (<><button type="button" className="pickface" aria-label="Personalizar tu muñeco" onClick={() => { sfx('grab'); setOpen(true); }}><Face look={look} color={color} mood="feliz" size={92} /><span>Personalizar</span></button>
+    {open && createPortal(<div className="sheet" role="dialog" aria-label="Tu muñeco"><div><div className="row between"><h2>Tu muñeco</h2><Btn cls="hot sm" onClick={() => setOpen(false)}>Listo</Btn></div><Maker look={look} color={color} onPick={onPick} /></div></div>, document.querySelector('.stage')!)}</>);
 }
 
 export function Home() {

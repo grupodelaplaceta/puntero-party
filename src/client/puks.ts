@@ -6,8 +6,8 @@ import { GAMES } from './kit.ts';
 const KEY = 'puntero-party-puks';
 /** Justificante de una compra simulada. */
 export interface Receipt { id: string; at: number; what: string; puks: number; how: PayId; total: string; base?: string; iva?: string }
-interface Wallet { puks: number; owned: string[]; day: string; bills: Receipt[]; week: string; used: number }
-let w: Wallet = { puks: 30, owned: [], day: '', bills: [], week: '', used: 0 };
+interface Wallet { puks: number; owned: string[]; day: string; bills: Receipt[]; month: string; bought: number }
+let w: Wallet = { puks: 30, owned: [], day: '', bills: [], month: '', bought: 0 };
 try { const s = JSON.parse(localStorage.getItem(KEY) ?? 'null'); if (s && Number.isFinite(s.puks) && Array.isArray(s.owned)) w = { ...w, ...s, bills: Array.isArray(s.bills) ? s.bills : [] }; } catch { /* sin almacenamiento */ }
 const subs = new Set<() => void>();
 let v = 0;
@@ -53,13 +53,14 @@ export const pz = (n: number) => `${n.toLocaleString('es-ES', { minimumFractionD
 export const PAYMENTS: { id: PayId; name: string; text: string }[] = [
   { id: 'euros', name: 'Euros', text: 'Tarjeta, con IVA incluido' }, { id: 'tap', name: 'Placeta Tap', text: 'Acercas tu tarjeta al móvil por NFC' }, { id: 'banco', name: 'Banco de La Placeta', text: 'Cargo en tu cuenta con PlacetaID' },
 ];
-/** Compras con Placetas por semana, de lunes a domingo. */
-export const WEEK_MAX = 3;
-const monday = (d = new Date()) => { const x = new Date(d); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x.toLocaleDateString('sv'); };
-export const weekLeft = () => WEEK_MAX - (w.week === monday() ? w.used : 0);
+/** Tope de Puks comprados al mes, se pague como se pague. Cuando sea de verdad, el servidor lo lleva por cuenta. */
+export const MONTH_MAX = 5000;
+const thisMonth = () => new Date().toLocaleDateString('sv').slice(0, 7);
+export const monthUsed = () => (w.month === thisMonth() ? w.bought : 0);
+export const monthLeft = () => Math.max(0, MONTH_MAX - monthUsed());
 /** Única puerta de entrada de una compra. Aquí se enchufaría el cobro de verdad, ya confirmado por el servidor. */
 export function purchase(id: string, how: PayId): Receipt | null {
-  const p = PACKS.find((x) => x.id === id); if (!p || !PAYMENTS.some((x) => x.id === how)) return null; const coins = how !== 'euros'; if (coins && weekLeft() <= 0) return null;
+  const p = PACKS.find((x) => x.id === id); if (!p || !PAYMENTS.some((x) => x.id === how)) return null; const coins = how !== 'euros'; if (p.puks > monthLeft()) return null;
   const { base, iva } = split(p.cents), r: Receipt = { id: `PRUEBA-${Date.now().toString(36).slice(-6).toUpperCase()}`, at: Date.now(), what: p.name, puks: p.puks, how, total: coins ? pz(p.pz) : eur(p.cents), ...(coins ? {} : { base: eur(base), iva: eur(iva) }) };
-  w = { ...w, puks: w.puks + p.puks, bills: [r, ...w.bills].slice(0, 12), ...(coins ? { week: monday(), used: WEEK_MAX - weekLeft() + 1 } : {}) }; save(); return r;
+  w = { ...w, puks: w.puks + p.puks, bills: [r, ...w.bills].slice(0, 12), month: thisMonth(), bought: monthUsed() + p.puks }; save(); return r;
 }

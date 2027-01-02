@@ -72,7 +72,7 @@ export function Lobby({ room, onCalibrate, onSettings, onAlbum, onShop }: { onSh
 
       {s.mode !== 'championship' && <section className="block">
         <span className="lab">Juego</span>
-        <Gallery current={s.gameId} host={host} unlocked={room.unlocked} fits={(g) => !ruleset || s.mode === 'custom' || g.rulesets.includes(ruleset)} options={s.options ?? {}} onOption={(id, v) => set({ options: { [id]: v } as Record<string, string> })} onPick={(gameId) => set({ gameId })} onShop={onShop} />
+        <Gallery current={s.gameId} host={host} unlocked={room.unlocked} fits={(g) => !ruleset || s.mode === 'custom' || g.rulesets.includes(ruleset)} people={room.players.length} level={s.difficulty} onLevel={(difficulty) => set({ difficulty })} options={s.options ?? {}} onOption={(id, v) => set({ options: { [id]: v } as Record<string, string> })} onPick={(gameId) => set({ gameId })} onShop={onShop} />
       </section>}
 
       <button type="button" className="albumbtn" onClick={() => { sfx('tap'); onAlbum(); }}><span>{VECINOS.slice(0, 5).map((v) => <Face key={v.id} look={v.look} color="#ffb800" size={44} mood="feliz" cls={album.got.includes(v.id) ? '' : 'dark'} />)}</span><strong>Álbum de vecinos</strong><b>{album.got.length}/{VECINOS.length}</b></button>
@@ -83,7 +83,7 @@ export function Lobby({ room, onCalibrate, onSettings, onAlbum, onShop }: { onSh
           <Stepper label="Reglas" values={((game?.rulesets ?? ['ffa', 'teams', 'coop', 'survival']) as Ruleset[]).map((r) => [r, RULESET_NAMES[r]])} value={s.ruleset} onChange={(r) => set({ ruleset: r })} />
           <Stepper label="Duración" values={[60, 90, 120, 150, 180, 240, 300].map((n) => [n, `${n / 60} min`.replace('.', ',')])} value={s.duration} onChange={(duration) => set({ duration })} />
         </>}
-        {host && <Stepper label="Dificultad" hint="Puntería de los bots y prisa de los pedidos" values={DIFF} value={s.difficulty} onChange={(difficulty) => set({ difficulty })} />}
+        {host && <Stepper label="Dificultad" hint="Puntería de los bots y prisa de los pedidos" values={game?.levels ? DIFF.map(([v], i) => [v, game.levels![i]] as [1 | 2 | 3, string]) : DIFF} value={s.difficulty} onChange={(difficulty) => set({ difficulty })} />}
       </section>
     </div></div>
 

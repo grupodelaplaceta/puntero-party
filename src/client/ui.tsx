@@ -5,6 +5,7 @@ const P = (d: string) => <path d={d} fill="none" stroke="currentColor" strokeWid
 export const Icon = {
   gear: <svg viewBox="0 0 24 24">{P('M4 7h9M17 7h3M4 17h3M11 17h9')}<circle cx="15" cy="7" r="2.3" fill="none" stroke="currentColor" strokeWidth="2.4" /><circle cx="9" cy="17" r="2.3" fill="none" stroke="currentColor" strokeWidth="2.4" /></svg>,
   exit: <svg viewBox="0 0 24 24">{P('M14 4H5v16h9M10 12h10M16 8l4 4-4 4')}</svg>,
+  people: <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4.500" fill="currentColor" /><path d="M3.500 21a8.500 7.500 0 0 1 17 0z" fill="currentColor" /></svg>,
   close: <svg viewBox="0 0 24 24">{P('M6 6l12 12M18 6L6 18')}</svg>,
   aim: <svg viewBox="0 0 36 36"><rect x="10" y="4" width="16" height="28" rx="4" fill="none" stroke="currentColor" strokeWidth="3" /><circle cx="18" cy="12" r="3.400" fill="currentColor" />{P('M5 14l-3 4 3 4M31 14l3 4-3 4')}</svg>,
   tilt: <svg viewBox="0 0 36 36"><rect x="11" y="5" width="14" height="26" rx="4" fill="none" stroke="currentColor" strokeWidth="3" transform="rotate(24 18 18)" />{P('M28.500 21c0 4-2 8-5 10M7.500 15c0-4 2-8 5-10M20 31.500l3.500-.3-.3-3.600M16 4.500l-3.500.3.3 3.600')}</svg>,
